@@ -1712,6 +1712,14 @@
             info.innerHTML = `<span>Format: <strong>${result.ext.toUpperCase()}</strong></span><span>Size: <strong>${fmtSize(result.blob.size)}</strong></span><span>Length: <strong>~${Voice.fmtTime(result.durationMs / 1000)}</strong></span>`;
             body.appendChild(info);
 
+            if (result.failedMedia && result.failedMedia.length > 0) {
+              const warn = document.createElement('div');
+              warn.className = 'rec-notice';
+              const items = result.failedMedia.map((f) => `• ${esc(f.type)}: ${esc(f.name)} (${esc(f.reason)})`).join('<br/>');
+              warn.innerHTML = `<strong>${result.failedMedia.length} media item(s) could not be included:</strong><br/>${items}`;
+              body.appendChild(warn);
+            }
+
             const actions = document.createElement('div');
             actions.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px';
 
