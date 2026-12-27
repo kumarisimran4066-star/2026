@@ -157,8 +157,8 @@
       type: 'hero',
       label: 'Opening Title',
       duration: 3800,
-      title: st.heroTitle || 'Welcome to my journey of 2026',
-      subtitle: st.heroSubtitle || '365 days, countless memories, people, places and little moments.',
+      title: st.heroTitle || 'Every Story Deserves to Be Remembered.',
+      subtitle: st.heroSubtitle || 'A little space for your memories, your people, and everything that made your year special.',
       images: (state.heroCollage || []).slice(0, 4).map((h) => h.src),
     });
 

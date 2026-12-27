@@ -2747,6 +2747,82 @@ a {
 }
 .text-reset-link:hover { color: var(--terracotta); }
 
+/* Story Type Template Picker */
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.template-card {
+  text-align: left;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+.template-card:hover {
+  border-color: var(--terracotta);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+.template-card.selected {
+  border-color: var(--terracotta);
+  background: var(--terracotta-soft);
+}
+.template-card .t-icon { font-size: 1.4rem; }
+.template-card strong { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 500; color: var(--ink); }
+.template-card span { font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
+
+/* Live Preview Box inside Customize Story Modal */
+.live-preview-box {
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(230, 199, 175, 0.9);
+  background: linear-gradient(145deg, #fbf7f2 0%, #f3e9dd 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.live-preview-box small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+.live-preview-box strong {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.live-preview-box p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.creator-story-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 720px) {
+  .template-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 460px) {
+  .template-grid { grid-template-columns: 1fr; }
+}
+
 /* ============================================================================
    RESPONSIVE (Phones, Tablets, Laptops & Wide Monitors)
    ============================================================================ */

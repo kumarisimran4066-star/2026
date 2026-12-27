@@ -263,6 +263,7 @@
       v: 3,
       id: recapId,
       ownerName: state.ownerName || 'My Story',
+      storyType: state.storyType || 'personal',
       siteText: Object.assign({}, state.siteText || {}),
       updatedAt: new Date().toISOString(),
       heroCollage: (state.heroCollage || []).slice(0, 4).map((h) => ({
@@ -355,6 +356,7 @@
       v: 3,
       id: (state.share && state.share.id) || generateStoryId(),
       ownerName: state.ownerName || 'My Story',
+      storyType: state.storyType || 'personal',
       siteText: Object.assign({}, state.siteText || {}),
       heroCollage: (state.heroCollage || []).slice(0, 4).map((h) => ({ id: h.id, src: filterSrc(h.src), caption: h.caption, monthTag: h.monthTag })),
       months: (state.months || []).filter((m) => !m.skipped).map((m) => ({

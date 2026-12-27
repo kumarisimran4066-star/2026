@@ -43,69 +43,220 @@
   ];
 
   const DEFAULT_SITE_TEXT = {
-    // Hero & Opening
-    heroBrandTag: 'Your Year, Your Story',
-    heroTitle: 'Welcome to my journey of 2026',
-    heroSubtitle: '365 days, countless memories, people, places and little moments that made this year mine.',
-    heroPrimaryBtn: 'View My Journey →',
+    // Hero & Opening (Universal, neutral defaults)
+    heroBrandTag: 'Universal Recap Maker',
+    heroTitle: 'Every Story Deserves to Be Remembered.',
+    heroSubtitle: 'A little space for your memories, your people, and everything that made your year special.',
+    heroPrimaryBtn: 'View Story →',
     heroSecondaryBtn: 'Start Editing',
     heroQuote: 'Keep the quiet days too.',
-    heroQuoteMeta: 'VOLUME NO. 26',
+    heroQuoteMeta: 'RECAP EDITION',
     heroScrollHint: 'Scroll to begin',
     // Navigation & Footer
     navMonths: 'Months',
-    navBestOf: 'Best of 2026',
-    navLessons: 'Lessons',
+    navBestOf: 'Best Moments',
+    navLessons: 'Reflections',
     navLetter: 'Letter',
     navShare: 'Share',
-    navViewJourney: 'View My Journey',
+    navViewJourney: 'View Story',
     footerNote: 'Saved privately in your browser',
     // Monthly Recap
-    monthsEyebrow: 'Chapter 01 — Monthly Recap',
-    monthsTitle: 'Twelve months, folded into one story.',
-    monthsSubtitle: 'Upload photos, videos, and voice notes for each memory, write private or shared diaries, or gently skip quiet months.',
+    monthsEyebrow: 'Chapter 01 — Chapters & Memories',
+    monthsTitle: 'Twelve chapters, folded into one story.',
+    monthsSubtitle: 'Upload photos, videos, and voice notes for each memory, write private or shared diaries, or gently skip quiet chapters.',
     monthsEmptyTitleSuffix: 'is still waiting for its story',
     monthsEmptyDesc: 'Add a photo, short video, or voice note — or skip this month if it was simply quiet.',
     monthsAddBtn: '＋ Add Memory',
     monthsDiaryBtn: 'Write My Monthly Diary ✍️',
     monthsSkipBtn: 'Skip Month',
     // Best of 2026
-    bestEyebrow: 'Chapter 02 — Best of My 2026',
-    bestTitle: 'The little things that made my year.',
-    bestSubtitle: 'Thirteen curated keepsakes — click any card to read, add multiple favourites, or frame a photo beside the memory.',
+    bestEyebrow: 'Chapter 02 — Highlights',
+    bestTitle: 'The little things that made it unforgettable.',
+    bestSubtitle: 'Curated keepsakes — click any card to read, add multiple favourites, or frame a photo beside the memory.',
     bestEmptyLabel: 'Add a photo & note',
     // Lessons of the Year
-    lessonsEyebrow: 'Chapter 03 — Lessons of the Year',
-    lessonsTitle: 'Every year leaves us a little wiser.',
-    lessonsSubtitle: 'Slow down with seven journal prompts and leave honest footprints for the person you are becoming.',
+    lessonsEyebrow: 'Chapter 03 — Reflections & Prompts',
+    lessonsTitle: 'Every chapter leaves us a little wiser.',
+    lessonsSubtitle: 'Slow down with guided prompts and leave honest footprints worth revisiting.',
     lessonsIndexLabel: 'Journal Prompts',
     lessonsPlaceholder: 'Take a quiet breath and write whatever comes to mind...',
     lessonsPrevBtn: '← Previous prompt',
     lessonsNextBtn: 'Next prompt →',
     // Letter & Share
     letterEyebrow: 'Chapter 04 — Letter to Someone Special',
-    letterTitle: 'A letter from my heart.',
+    letterTitle: 'A letter from the heart.',
     letterSubtitle: 'Seal a note with photos and a voice memo — click the wax seal to open the envelope and let it unfold.',
     letterSealHint: 'Click seal to open letter',
     letterNewBtn: '＋ Write New Letter',
-    shareEyebrow: 'Chapter 05 — Share & Export My 2026 Journey',
+    shareEyebrow: 'Chapter 05 — Share & Export Your Story',
     shareTitle: 'Share your story, not your editor.',
     shareSubtitle: 'Export a real recap video, save a PDF keepsake, or publish a real HTTPS link.',
-    shareCardTitle: 'My journey of 2026',
+    shareCardTitle: 'A Story Worth Remembering',
     // Finale / Ending
     finaleChip: '✦ The Closing Page',
     finaleGoodbye: 'Goodbye, 2026.',
     finaleGratitude: 'Thank you for every little moment.',
     finalePre: 'Goodbye, 2026 — thank you for every little moment.',
     finaleHello: 'Hello, 2027!',
-    finaleReplayBtn: '↑ Replay Journey',
+    finaleClosingMessage: 'May the next chapter bring softer mornings, bolder leaps, and people who feel like golden hour.',
+    finaleReplayBtn: '↑ Replay Story',
     finaleCelebrationBtn: '↻ Replay Celebration',
     // Viewer Opening
-    viewerEyebrow: 're:2026 — A Year in Motion',
+    viewerEyebrow: 're:2026 — A Story in Motion',
     viewerViewStoryBtn: 'View Story →',
     viewerReadQuietlyBtn: 'Read Quietly ↓',
     viewerMusicHint: '♪ Background music starts gently when you click View Story',
   };
+
+  const STORY_TEMPLATES = [
+    {
+      id: 'friendship',
+      icon: '🤝',
+      label: 'Friendship Recap',
+      desc: 'Inside jokes, road trips, late-night talks, and memories with your favorite people.',
+      text: {
+        heroBrandTag: 'Friendship Recap',
+        heroTitle: 'To All the Laughs We Kept.',
+        heroSubtitle: 'A little home for our best moments, inside jokes, photos, and every unforgettable hangout.',
+        bestTitle: 'Our favorite moments together.',
+        lessonsTitle: 'What our friendship meant this year.',
+        letterTitle: 'A note to my favorite people.',
+        finaleGoodbye: 'Here is to us.',
+        finaleGratitude: 'Thank you for every laugh and late-night call.',
+        finaleHello: 'To Many More!',
+        finaleClosingMessage: 'Same energy, louder laughs, and even better memories ahead.',
+      },
+      prompts: [
+        'What is the funniest memory we share?',
+        'When did you make me laugh the hardest?',
+        'What trip or hangout will we always talk about?',
+        'What is my favorite thing about our friendship?',
+        'A song that instantly reminds me of us:',
+        'Something I never thanked you enough for:',
+        'What should we definitely do next together?',
+      ],
+    },
+    {
+      id: 'birthday',
+      icon: '🎂',
+      label: 'Birthday Recap',
+      desc: 'Celebrate a milestone year, favorite photos, heartfelt notes, and wishes ahead.',
+      text: {
+        heroBrandTag: 'Birthday Recap',
+        heroTitle: 'Another Year Around the Sun.',
+        heroSubtitle: 'A keepsake of the moments, smiles, and people that made this birthday chapter shine.',
+        bestTitle: 'Highlights of this year of life.',
+        lessonsTitle: 'Notes from a new chapter.',
+        letterTitle: 'A birthday wish from the heart.',
+        finaleGoodbye: 'Cheers to this chapter.',
+        finaleGratitude: 'Thank you for celebrating together.',
+        finaleHello: 'Happy Birthday!',
+        finaleClosingMessage: 'Wishing you bright mornings, kind people, and dreams that unfold beautifully.',
+      },
+      prompts: [
+        'Favorite moment from this year of life:',
+        'Something new I tried or discovered:',
+        'Who made this year extra special?',
+        'A wish for the year ahead:',
+        'What made me smile the most?',
+        'A proud milestone worth remembering:',
+        'Where I hope to be by the next birthday:',
+      ],
+    },
+    {
+      id: 'school',
+      icon: '🎓',
+      label: 'School Memories',
+      desc: 'Capture classes, friends, campus adventures, achievements, and graduation memories.',
+      text: {
+        heroBrandTag: 'School Memories',
+        heroTitle: 'Hallways, Laughter & Late Nights.',
+        heroSubtitle: 'Saving the friendships, wins, chaos, and moments we never want to outgrow.',
+        bestTitle: 'The best parts of our school days.',
+        lessonsTitle: 'Everything these years taught us.',
+        letterTitle: 'A yearbook note from the heart.',
+        finaleGoodbye: 'Goodbye to these halls.',
+        finaleGratitude: 'Thank you for every class, break, and memory.',
+        finaleHello: 'On to Next Chapters!',
+        finaleClosingMessage: 'Wherever life takes us next, these memories stay ours forever.',
+      },
+      prompts: [
+        'Most unforgettable day on campus:',
+        'A teacher or mentor I will always remember:',
+        'Funniest classroom or hallway moment:',
+        'My proudest academic or creative win:',
+        'Our go-to hangout spot after class:',
+        'A habit or lesson I am carrying forward:',
+        'A message to my classmates:',
+      ],
+    },
+    {
+      id: 'family',
+      icon: '🏡',
+      label: 'Family Memories',
+      desc: 'Gather celebrations, dinners, trips, and everyday moments shared with loved ones.',
+      text: {
+        heroBrandTag: 'Family Memories',
+        heroTitle: 'Home Is Every Story We Share.',
+        heroSubtitle: 'A warm collection of our gatherings, traditions, laughter, and quiet moments together.',
+        bestTitle: 'Our favorite family moments.',
+        lessonsTitle: 'What we are grateful for together.',
+        letterTitle: 'A note of love for the family.',
+        finaleGoodbye: 'Thank you for this year together.',
+        finaleGratitude: 'Grateful for every meal, hug, and story.',
+        finaleHello: 'More Memories Ahead!',
+        finaleClosingMessage: 'Here is to keeping our table full and our hearts close.',
+      },
+      prompts: [
+        'Favorite family meal or celebration:',
+        'A tradition we want to keep forever:',
+        'Funniest moment at home this year:',
+        'A trip or outing we all loved:',
+        'Something we learned from each other:',
+        'What I appreciate most about our family:',
+        'What we are excited for next year:',
+      ],
+    },
+    {
+      id: 'personal',
+      icon: '✨',
+      label: 'Personal Year Recap',
+      desc: 'A quiet editorial journal for your own growth, milestones, photos, and reflections.',
+      text: {
+        heroBrandTag: 'Personal Year Recap',
+        heroTitle: 'Every Story Deserves to Be Remembered.',
+        heroSubtitle: 'A little space for your memories, your people, and everything that made your year special.',
+      },
+      prompts: null,
+    },
+    {
+      id: 'custom',
+      icon: '🎨',
+      label: 'Custom Story',
+      desc: 'Start with clean neutral defaults and customize every single heading, prompt, and note.',
+      text: {
+        heroBrandTag: 'Custom Story',
+        heroTitle: 'Every Story Deserves to Be Remembered.',
+        heroSubtitle: 'A little space for your memories, your people, and everything that made your story special.',
+        bestTitle: 'Favorite moments and highlights.',
+        lessonsTitle: 'Thoughts worth keeping.',
+        letterTitle: 'A personal note.',
+        finaleGoodbye: 'Thank you for reading.',
+        finaleGratitude: 'Every little moment mattered.',
+        finaleHello: 'Until Next Time!',
+        finaleClosingMessage: 'Write your own ending whenever you are ready.',
+      },
+      prompts: [
+        'What moment started it all?',
+        'What surprised you the most?',
+        'Who made this story meaningful?',
+        'What are you proudest of?',
+        'What memory will you revisit first?',
+        'What do you want to remember forever?',
+        'What comes next?',
+      ],
+    },
+  ];
 
   function getTxt(source, key) {
     const st = source && source.siteText;
@@ -113,11 +264,26 @@
     return DEFAULT_SITE_TEXT[key] || '';
   }
 
-  function createInitialState() {
+  function createInitialState(templateId) {
     const now = Date.now();
+    const tpl = STORY_TEMPLATES.find((t) => t.id === templateId) || STORY_TEMPLATES[4];
+    const siteText = Object.assign({}, DEFAULT_SITE_TEXT, tpl.text || {});
+    const defaultPrompts = [
+      { id: 'les-1', prompt: 'What did I learn this year?', hint: 'Truths that arrived slowly, or all at once.', answer: 'Not everything unfinished is a failure — some things just need a quieter season.' },
+      { id: 'les-2', prompt: 'What changed in me?', hint: 'A shift in how you think, love, or spend energy.', answer: '' },
+      { id: 'les-3', prompt: 'What am I proud of?', hint: 'Include the quiet wins nobody else clapped for.', answer: '' },
+      { id: 'les-4', prompt: 'What was my biggest challenge?', hint: 'What stretched you, and how did you get through it?', answer: '' },
+      { id: 'les-5', prompt: 'What would I do differently?', hint: 'With kindness to the version of you who was learning.', answer: '' },
+      { id: 'les-6', prompt: 'What do I want to leave behind?', hint: 'Habits, doubts, or weight that does not belong ahead.', answer: '' },
+      { id: 'les-7', prompt: 'What do I want to carry into 2027?', hint: 'People, rituals, and feelings worth keeping close.', answer: 'Unrushed dinners, honest phone calls, and the habit of photographing ordinary light.' },
+    ];
+    const lessons = tpl.prompts
+      ? tpl.prompts.map((p, idx) => ({ id: `les-${idx + 1}`, prompt: p, hint: 'Write honestly in your own words.', answer: '' }))
+      : defaultPrompts;
     return {
       ownerName: 'My Story',
-      siteText: { ...DEFAULT_SITE_TEXT },
+      storyType: tpl.id,
+      siteText,
       heroCollage: [
         { id: 'hc-1', src: 'images/hero-morning.jpg', caption: 'Slow Sunday espresso & blank pages', monthTag: 'JAN 2026' },
         { id: 'hc-2', src: 'images/hero-coast.jpg', caption: 'Golden hour along the sandstone coast', monthTag: 'JUL 2026' },
@@ -201,15 +367,7 @@
         { id: 'favourite-place', label: 'Favourite Place', subtitle: 'Where your shoulders instantly dropped', entries: [] },
         { id: 'favourite-thing', label: 'Favourite Thing', subtitle: 'A tiny object or ritual you adored', entries: [{ id: 'bo-thing-1', title: 'My Linen Morning Journal', description: 'Ten quiet minutes before the phone screen turned on changed the texture of every day.', image: 'images/hero-morning.jpg', createdAt: now - 864e5 * 20 }] },
       ],
-      lessons: [
-        { id: 'les-1', prompt: 'What did I learn this year?', hint: 'Truths that arrived slowly, or all at once.', answer: 'Not everything unfinished is a failure — some things just need a quieter season.' },
-        { id: 'les-2', prompt: 'What changed in me?', hint: 'A shift in how you think, love, or spend energy.', answer: '' },
-        { id: 'les-3', prompt: 'What am I proud of?', hint: 'Include the quiet wins nobody else clapped for.', answer: '' },
-        { id: 'les-4', prompt: 'What was my biggest challenge?', hint: 'What stretched you, and how did you get through it?', answer: '' },
-        { id: 'les-5', prompt: 'What would I do differently?', hint: 'With kindness to the version of you who was learning.', answer: '' },
-        { id: 'les-6', prompt: 'What do I want to leave behind?', hint: 'Habits, doubts, or weight that does not belong in 2027.', answer: '' },
-        { id: 'les-7', prompt: 'What do I want to carry into 2027?', hint: 'People, rituals, and feelings worth keeping close.', answer: 'Unrushed dinners, honest phone calls, and the habit of photographing ordinary light.' },
-      ],
+      lessons,
       letters: [{
         id: 'letter-1',
         recipientType: 'Myself',
@@ -2194,6 +2352,7 @@
         { key: 'finaleGratitude', label: 'Thank You Transition Text' },
         { key: 'finalePre', label: 'Hello 2027 Subtitle' },
         { key: 'finaleHello', label: 'Hello 2027 Heading' },
+        { key: 'finaleClosingMessage', label: 'Ending Closing Message', multi: true },
         { key: 'finaleReplayBtn', label: 'Replay Journey Button' },
         { key: 'finaleCelebrationBtn', label: 'Replay Celebration Button' },
         { key: 'viewerEyebrow', label: 'Viewer Opening Eyebrow' },
@@ -2204,19 +2363,95 @@
     },
   ];
 
+  function openNewStoryModal() {
+    let chosen = state.storyType || 'personal';
+    openModal({
+      title: '✦ Create a New Story',
+      subtitle: 'Pick a starting template. Your new recap starts with its own default text and gets a fresh unique shareable link — your previously published links stay safely untouched.',
+      sizeClass: 'wide',
+      buildBody: (body) => {
+        const grid = document.createElement('div');
+        grid.className = 'template-grid';
+        function renderGrid() {
+          grid.innerHTML = '';
+          STORY_TEMPLATES.forEach((tpl) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = `template-card ${chosen === tpl.id ? 'selected' : ''}`;
+            card.innerHTML = `<span class="t-icon">${tpl.icon}</span><strong>${esc(tpl.label)}</strong><span>${esc(tpl.desc)}</span>`;
+            card.addEventListener('click', () => { chosen = tpl.id; renderGrid(); });
+            grid.appendChild(card);
+          });
+        }
+        renderGrid();
+        body.appendChild(grid);
+      },
+      buildFooter: (foot, close) => {
+        foot.style.justifyContent = 'flex-end';
+        const cancel = document.createElement('button');
+        cancel.type = 'button'; cancel.className = 'btn btn-secondary'; cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', close);
+        const start = document.createElement('button');
+        start.type = 'button'; start.className = 'btn btn-primary'; start.textContent = 'Start This Story';
+        start.addEventListener('click', () => {
+          const tpl = STORY_TEMPLATES.find((x) => x.id === chosen) || STORY_TEMPLATES[4];
+          const fresh = createInitialState(chosen);
+          // Start clean with a fresh share ID & template's own defaults (never leak previous recap's custom text)
+          fresh.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
+          if (chosen !== 'personal') {
+            fresh.months.forEach((m) => { m.memories = []; m.diary = undefined; });
+            fresh.bestOf.forEach((c) => { c.entries = []; });
+            fresh.letters = [];
+          }
+          fresh.finale.closingMessage = fresh.siteText.finaleClosingMessage || DEFAULT_SITE_TEXT.finaleClosingMessage;
+          state = fresh;
+          activeMonth = 0;
+          activeLessonId = state.lessons[0] ? state.lessons[0].id : 'les-1';
+          activeLetterId = state.letters[0] ? state.letters[0].id : '';
+          envelopeOpen = false;
+          schedulePersist();
+          close();
+          renderApp();
+          toast(`Started a new ${tpl.label}!`);
+        });
+        foot.appendChild(cancel);
+        foot.appendChild(start);
+      },
+    });
+  }
+
   function openTextEditorModal(initialTab) {
     if (!state.siteText) state.siteText = { ...DEFAULT_SITE_TEXT };
-    const draft = Object.assign({}, DEFAULT_SITE_TEXT, state.siteText);
+    const draft = Object.assign({}, DEFAULT_SITE_TEXT, state.siteText, {
+      finaleClosingMessage: (state.finale && state.finale.closingMessage) || state.siteText.finaleClosingMessage || DEFAULT_SITE_TEXT.finaleClosingMessage,
+    });
     const monthDrafts = state.months.map((m) => ({ name: m.name, prompt: m.prompt }));
     const lessonDrafts = state.lessons.map((l) => ({ prompt: l.prompt, hint: l.hint }));
     const catDrafts = state.bestOf.map((c) => ({ label: c.label, subtitle: c.subtitle }));
     let curTab = initialTab || 'hero';
 
     openModal({
-      title: '✎ Customize Website Text',
-      subtitle: 'Edit headings, descriptions, button labels, prompts, empty states, and ending text. Changes save to your recap and appear in shared links.',
+      title: '✎ Customize Story & Edit Text',
+      subtitle: 'Every heading, subtitle, button, prompt, and ending message is editable. Watch the live preview update as you type.',
       sizeClass: 'wide',
       buildBody: (body) => {
+        function updatePreview(box) {
+          if (!box) return;
+          if (curTab === 'ending') {
+            box.innerHTML = `<small>Live Ending Preview</small><strong>${esc(draft.finaleGoodbye)} → ${esc(draft.finaleHello)}</strong><p>${esc(draft.finaleClosingMessage)}</p>`;
+          } else if (curTab === 'months') {
+            box.innerHTML = `<small>Live Section Preview</small><strong>${esc(draft.monthsTitle)}</strong><p>${esc(draft.monthsSubtitle)}</p>`;
+          } else if (curTab === 'best') {
+            box.innerHTML = `<small>Live Section Preview</small><strong>${esc(draft.lessonsTitle)}</strong><p>${esc(draft.lessonsSubtitle)}</p>`;
+          } else if (curTab === 'letter') {
+            box.innerHTML = `<small>Live Letter Preview</small><strong>${esc(draft.letterTitle)}</strong><p>${esc(draft.letterSubtitle)}</p>`;
+          } else if (curTab === 'nav') {
+            box.innerHTML = `<small>Live Navigation Preview</small><strong>${esc(draft.navMonths)} · ${esc(draft.navBestOf)} · ${esc(draft.navLessons)} · ${esc(draft.navLetter)} · ${esc(draft.navShare)}</strong><p>Footer: ${esc(draft.footerNote)}</p>`;
+          } else {
+            box.innerHTML = `<small>Live Hero Preview</small><strong>${esc(draft.heroTitle)}</strong><p>${esc(draft.heroSubtitle)}</p>`;
+          }
+        }
+
         function render() {
           body.innerHTML = '';
           const tabBar = document.createElement('div');
@@ -2230,6 +2465,11 @@
             tabBar.appendChild(b);
           });
           body.appendChild(tabBar);
+
+          const previewBox = document.createElement('div');
+          previewBox.className = 'live-preview-box';
+          updatePreview(previewBox);
+          body.appendChild(previewBox);
 
           const tabObj = TEXT_EDITOR_TABS.find((x) => x.id === curTab) || TEXT_EDITOR_TABS[0];
           const grid = document.createElement('div');
@@ -2247,8 +2487,8 @@
             inp.className = f.multi ? 'textarea' : 'input';
             if (f.multi) inp.rows = 2;
             inp.value = draft[f.key] || '';
-            inp.addEventListener('input', (e) => { draft[f.key] = e.target.value; });
-            rst.addEventListener('click', () => { draft[f.key] = DEFAULT_SITE_TEXT[f.key]; inp.value = DEFAULT_SITE_TEXT[f.key]; });
+            inp.addEventListener('input', (e) => { draft[f.key] = e.target.value; updatePreview(previewBox); });
+            rst.addEventListener('click', () => { draft[f.key] = DEFAULT_SITE_TEXT[f.key]; inp.value = DEFAULT_SITE_TEXT[f.key]; updatePreview(previewBox); });
             head.appendChild(rst);
             row.appendChild(head);
             row.appendChild(inp);
@@ -2334,6 +2574,9 @@
         const save = document.createElement('button'); save.type = 'button'; save.className = 'btn btn-primary'; save.textContent = 'Save All Text';
         save.addEventListener('click', () => {
           state.siteText = Object.assign({}, DEFAULT_SITE_TEXT, draft);
+          if (draft.finaleClosingMessage !== undefined) {
+            state.finale.closingMessage = draft.finaleClosingMessage;
+          }
           state.months.forEach((m, i) => {
             if (monthDrafts[i]) {
               m.name = monthDrafts[i].name.trim() || MONTH_META[i].name;
@@ -2429,6 +2672,12 @@
               <button type="button" class="btn btn-lg btn-primary" data-open-viewer>${esc(tx('heroPrimaryBtn'))}</button>
               <a href="#months" class="btn btn-lg btn-secondary">${esc(tx('heroSecondaryBtn'))}</a>
             </div>
+            ${viewMode === 'edit' ? `
+              <div class="creator-story-bar">
+                <button type="button" class="btn btn-sm btn-cream" data-open-new-story>✦ Create New Story (6 Templates)</button>
+                <button type="button" class="btn btn-sm btn-cream" data-open-text-editor>✎ Customize Story Text</button>
+              </div>
+            ` : ''}
             <div class="hero-stats">
               <div class="hero-stat"><strong>12</strong><span>Chapters</span></div>
               <div class="hero-stat"><strong>${totalMemories}</strong><span>Memories</span></div>
@@ -2616,6 +2865,7 @@
     // Bind navbar & global triggers
     app.querySelectorAll('[data-open-viewer]').forEach((b) => b.addEventListener('click', () => openViewer(null)));
     app.querySelectorAll('[data-open-text-editor]').forEach((b) => b.addEventListener('click', () => openTextEditorModal('hero')));
+    app.querySelectorAll('[data-open-new-story]').forEach((b) => b.addEventListener('click', openNewStoryModal));
     app.querySelector('[data-toggle-mode]').addEventListener('click', () => { viewMode = viewMode === 'edit' ? 'shared' : 'edit'; renderApp(); });
     app.querySelector('[data-mobile-toggle]').addEventListener('click', () => {
       mobileMenuOpen = !mobileMenuOpen;
@@ -3095,10 +3345,7 @@
       });
     }
     const msgBtn = app.querySelector('[data-edit-finale-msg]');
-    if (msgBtn) msgBtn.addEventListener('click', () => {
-      const next = prompt('Edit your closing wish for 2027:', state.finale.closingMessage);
-      if (next !== null) { state.finale.closingMessage = next.trim(); schedulePersist(); renderApp(); }
-    });
+    if (msgBtn) msgBtn.addEventListener('click', () => openTextEditorModal('ending'));
 
     // Scroll reveal + finale auto-sequence
     let finaleStarted = false;
