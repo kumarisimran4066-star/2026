@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>re:2026 — Your Year, Your Story</title>
+    <meta
+      name="description"
+      content="A warm, editorial 2026 year recap creator — preserve memories, voice notes, monthly diaries, lessons, letters, and share your full-screen storybook."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..600&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <!-- App Root (rendered purely with vanilla JS — no server, no npm, no build needed) -->
+    <div id="app"></div>
+
+    <!-- Dedicated Full-Screen Viewer Root -->
+    <div id="viewer-root" class="hidden"></div>
+
+    <!-- Modal Root -->
+    <div id="modal-root"></div>
+
+    <!-- Lightbox Root -->
+    <div id="lightbox-root"></div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-root" class="toast-container"></div>
+
+    <!-- Persistent Music Player -->
+    <div id="music-root" class="music-widget"></div>
+
+    <!-- Static Vanilla JS Modules -->
+    <script src="assets/share-backend.js"></script>
+    <script src="assets/voice-recorder.js"></script>
+    <script src="assets/video-exporter.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
+</html>
