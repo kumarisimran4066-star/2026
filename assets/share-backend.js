@@ -114,16 +114,18 @@
   }
 
   function generateStoryId() {
-    if (window.crypto && crypto.randomUUID) {
-      return 're26-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+    const c = window.crypto;
+    if (c && c.randomUUID) {
+      return 're26-' + c.randomUUID().replace(/-/g, '').slice(0, 10);
     }
     return 're26-' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
   }
 
   function generateOwnerToken() {
-    if (window.crypto && crypto.getRandomValues) {
+    const c = window.crypto;
+    if (c && c.getRandomValues) {
       const bytes = new Uint8Array(24);
-      crypto.getRandomValues(bytes);
+      c.getRandomValues(bytes);
       return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     }
     return (
@@ -134,13 +136,13 @@
   }
 
   function supabaseHeaders(extra) {
-    return Object.assign(
-      {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${config.anonKey}`,
-      },
-      extra || {}
-    );
+    const h = { apikey: config.anonKey };
+    // Send Authorization Bearer only for legacy JWT anon keys;
+    // modern sb_publishable_... keys authenticate directly via apikey.
+    if (config.anonKey.split('.').length === 3) {
+      h.Authorization = `Bearer ${config.anonKey}`;
+    }
+    return Object.assign(h, extra || {});
   }
 
   function inferExtension(blob, fallbackType) {
