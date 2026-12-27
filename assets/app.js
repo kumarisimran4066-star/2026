@@ -9,6 +9,7 @@
   const Share = window.RE2026ShareBackend;
   const Voice = window.RE2026VoiceRecorder;
   const VideoExp = window.RE2026VideoExporter;
+  const DemoStory = window.RE2026DemoStory;
 
   const DB_NAME = 're2026_static_vault';
   const DB_VERSION = 1;
@@ -500,11 +501,39 @@
     return raw;
   }
 
+  function createDemoSnapshot() {
+    if (DemoStory && typeof DemoStory.createDemoState === 'function') {
+      return DemoStory.createDemoState(DEFAULT_SITE_TEXT);
+    }
+    const fallback = createInitialState('personal');
+    fallback.isDemo = true;
+    return fallback;
+  }
+
   let saveTimer = null;
+  function promoteDemoToPersonal() {
+    if (!state.isDemo) return;
+    state.isDemo = false;
+    if (state.ownerName === 'Sample Story') state.ownerName = 'My Story';
+    if (state.siteText && state.siteText.heroBrandTag === 'Sample Story · Demo Preview') {
+      state.siteText.heroBrandTag = 'My Personal Recap';
+    }
+    // Always give the newly forked personal copy a clean share slot (never overwrite anything!)
+    state.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
+  }
+
   function schedulePersist() {
+    // Anytime the user edits something while exploring the demo, fork cleanly into their own personal story.
+    // The immutable window.RE2026DemoStory template is NEVER modified.
+    if (state.isDemo) {
+      promoteDemoToPersonal();
+      const b = document.getElementById('demo-banner');
+      if (b) b.remove();
+    }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       const cleaned = stripEphemeral(state);
+      cleaned.isDemo = false;
       try {
         const db = await openDB();
         await new Promise((resolve, reject) => {
@@ -1977,10 +2006,11 @@
 
     const t = (key) => getTxt(viewerSnapshot || state, key);
     // 1. Cinematic Opening Hero — Music starts ONLY after clicking "View Story"
+    const heroEyebrow = viewerSnapshot && viewerSnapshot.isDemo ? 'Sample Story · Demo Preview' : t('viewerEyebrow');
     const hero = document.createElement('section');
     hero.className = 'viewer-hero';
     hero.innerHTML = `
-      <span class="eyebrow centered">${esc(t('viewerEyebrow'))}</span>
+      <span class="eyebrow centered">${esc(heroEyebrow)}</span>
       <h1 class="viewer-hero-title">${esc(t('heroTitle'))}</h1>
       <p class="viewer-hero-sub">${esc(t('heroSubtitle'))}</p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
@@ -2377,12 +2407,19 @@
         start.addEventListener('click', () => {
           const tpl = STORY_TEMPLATES.find((x) => x.id === chosen) || STORY_TEMPLATES[3];
           const fresh = createInitialState(chosen);
-          // Start clean with a fresh share ID & template's own defaults (never leak previous recap's custom text)
+          // Start clean personal story with its own defaults & fresh share ID (zero demo mixing!)
+          fresh.isDemo = false;
           fresh.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
           if (chosen !== 'personal') {
             fresh.months.forEach((m) => { m.memories = []; m.diary = undefined; });
             fresh.bestOf.forEach((c) => { c.entries = []; });
             fresh.letters = [];
+          } else {
+            // Fresh blank personal year recap (keep clean neutral copy, no leftover sample memories!)
+            fresh.months.forEach((m) => { m.memories = []; m.diary = undefined; });
+            fresh.bestOf.forEach((c) => { c.entries = []; });
+            fresh.letters = [];
+            fresh.lessons.forEach((l) => { l.answer = ''; });
           }
           fresh.finale.closingMessage = fresh.siteText.finaleClosingMessage || DEFAULT_SITE_TEXT.finaleClosingMessage;
           state = fresh;
@@ -2393,7 +2430,7 @@
           schedulePersist();
           close();
           renderApp();
-          toast(`Started a new ${tpl.label}!`);
+          toast(`Created your new ${tpl.label}!`);
         });
         foot.appendChild(cancel);
         foot.appendChild(start);
@@ -2644,18 +2681,30 @@
       <section id="top" class="hero">
         <div class="hero-glow-1"></div><div class="hero-glow-2"></div>
         <input type="file" accept="image/*" class="hidden" id="hero-upload-input" />
+        ${state.isDemo && viewMode === 'edit' ? `
+          <div class="demo-banner" id="demo-banner">
+            <div class="demo-banner-left">
+              <span class="demo-badge">✦ Sample Story</span>
+              <span>Exploring a pre-filled demo recap — edit anything to make it yours, or start fresh.</span>
+            </div>
+            <div class="demo-banner-actions">
+              <button type="button" class="btn btn-sm btn-secondary" data-explore-demo>Explore Sample Story</button>
+              <button type="button" class="btn btn-sm btn-primary" data-open-new-story>Create My Story</button>
+            </div>
+          </div>
+        ` : ''}
         <div class="hero-grid">
           <div class="hero-copy">
             <div class="hero-brand-pill"><strong>re:<span class="text-terracotta">2026</span>.</strong><span class="sep"></span><span>${esc(tx('heroBrandTag'))}</span></div>
             <h1 class="hero-title">${esc(tx('heroTitle'))}</h1>
             <p class="hero-subtitle">${esc(tx('heroSubtitle'))}</p>
             <div class="hero-cta">
-              <button type="button" class="btn btn-lg btn-primary" data-open-viewer>${esc(tx('heroPrimaryBtn'))}</button>
-              <a href="#months" class="btn btn-lg btn-secondary">${esc(tx('heroSecondaryBtn'))}</a>
+              <button type="button" class="btn btn-lg btn-primary" data-open-new-story>Create My Story →</button>
+              <button type="button" class="btn btn-lg btn-secondary" data-explore-demo>Explore Sample Story</button>
             </div>
             ${viewMode === 'edit' ? `
               <div class="creator-story-bar">
-                <button type="button" class="btn btn-sm btn-cream" data-open-new-story>✦ Create New Story (5 Templates)</button>
+                <button type="button" class="btn btn-sm btn-cream" data-open-viewer>✦ Preview Current Story</button>
                 <button type="button" class="btn btn-sm btn-cream" data-open-text-editor>✎ Customize Story Text</button>
               </div>
             ` : ''}
@@ -2837,7 +2886,7 @@
           <div class="footer-links">
             <a href="#top">Back to top</a>
             <button type="button" data-open-viewer>View My Journey</button>
-            ${viewMode === 'edit' ? `<button type="button" data-reset-demo>Reset demo data</button>` : ''}
+            ${viewMode === 'edit' ? `<button type="button" data-reset-demo>Reset to Sample Story</button>` : ''}
           </div>
         </div>
       </footer>
@@ -2845,6 +2894,7 @@
 
     // Bind navbar & global triggers
     app.querySelectorAll('[data-open-viewer]').forEach((b) => b.addEventListener('click', () => openViewer(null)));
+    app.querySelectorAll('[data-explore-demo]').forEach((b) => b.addEventListener('click', () => openViewer(createDemoSnapshot())));
     app.querySelectorAll('[data-open-text-editor]').forEach((b) => b.addEventListener('click', () => openTextEditorModal('hero')));
     app.querySelectorAll('[data-open-new-story]').forEach((b) => b.addEventListener('click', openNewStoryModal));
     app.querySelector('[data-toggle-mode]').addEventListener('click', () => { viewMode = viewMode === 'edit' ? 'shared' : 'edit'; renderApp(); });
@@ -2854,8 +2904,26 @@
     });
     const resetBtn = app.querySelector('[data-reset-demo]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      if (confirm('Reset all edits back to the starter 2026 showcase?')) {
-        state = createInitialState(); schedulePersist(); renderApp(); renderMusic(); toast('Reset to starter showcase');
+      if (confirm('Return to the original Sample Story? This clears your current local draft.')) {
+        (async () => {
+          try {
+            const db = await openDB();
+            await new Promise((resolve) => {
+              const tx = db.transaction(STATE_STORE, 'readwrite');
+              tx.objectStore(STATE_STORE).delete(STATE_KEY);
+              tx.oncomplete = resolve;
+              tx.onerror = resolve;
+            });
+          } catch (_) {}
+          try { localStorage.removeItem(LS_FALLBACK_KEY); } catch (_) {}
+          state = createDemoSnapshot();
+          activeMonth = 0;
+          activeLessonId = 'les-1';
+          activeLetterId = 'demo-letter-1';
+          envelopeOpen = false;
+          renderApp(); renderMusic();
+          toast('Sample Story restored');
+        })();
       }
     });
 
@@ -3365,7 +3433,17 @@
      -------------------------------------------------------------------------- */
   async function boot() {
     const saved = await loadSavedState();
-    if (saved) state = saved;
+    if (saved) {
+      state = saved;
+      state.isDemo = false; // always treat persisted browser data as the user's own story
+    } else {
+      // First-time visitor: show a fresh untouched clone of the Sample Demo Story
+      // without writing over personal storage until they edit or click Create My Story!
+      state = createDemoSnapshot();
+    }
+    if (state.letters && state.letters.length && !state.letters.some((l) => l.id === activeLetterId)) {
+      activeLetterId = state.letters[0].id;
+    }
     renderApp();
     renderMusic();
 
