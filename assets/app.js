@@ -137,33 +137,6 @@
       ],
     },
     {
-      id: 'birthday',
-      icon: '🎂',
-      label: 'Birthday Recap',
-      desc: 'Celebrate a milestone year, favorite photos, heartfelt notes, and wishes ahead.',
-      text: {
-        heroBrandTag: 'Birthday Recap',
-        heroTitle: 'Another Year Around the Sun.',
-        heroSubtitle: 'A keepsake of the moments, smiles, and people that made this birthday chapter shine.',
-        bestTitle: 'Highlights of this year of life.',
-        lessonsTitle: 'Notes from a new chapter.',
-        letterTitle: 'A birthday wish from the heart.',
-        finaleGoodbye: 'Cheers to this chapter.',
-        finaleGratitude: 'Thank you for celebrating together.',
-        finaleHello: 'Happy Birthday!',
-        finaleClosingMessage: 'Wishing you bright mornings, kind people, and dreams that unfold beautifully.',
-      },
-      prompts: [
-        'Favorite moment from this year of life:',
-        'Something new I tried or discovered:',
-        'Who made this year extra special?',
-        'A wish for the year ahead:',
-        'What made me smile the most?',
-        'A proud milestone worth remembering:',
-        'Where I hope to be by the next birthday:',
-      ],
-    },
-    {
       id: 'school',
       icon: '🎓',
       label: 'School Memories',
@@ -266,7 +239,7 @@
 
   function createInitialState(templateId) {
     const now = Date.now();
-    const tpl = STORY_TEMPLATES.find((t) => t.id === templateId) || STORY_TEMPLATES[4];
+    const tpl = STORY_TEMPLATES.find((t) => t.id === templateId) || STORY_TEMPLATES[3];
     const siteText = Object.assign({}, DEFAULT_SITE_TEXT, tpl.text || {});
     const defaultPrompts = [
       { id: 'les-1', prompt: 'What did I learn this year?', hint: 'Truths that arrived slowly, or all at once.', answer: 'Not everything unfinished is a failure — some things just need a quieter season.' },
@@ -2394,7 +2367,7 @@
         const start = document.createElement('button');
         start.type = 'button'; start.className = 'btn btn-primary'; start.textContent = 'Start This Story';
         start.addEventListener('click', () => {
-          const tpl = STORY_TEMPLATES.find((x) => x.id === chosen) || STORY_TEMPLATES[4];
+          const tpl = STORY_TEMPLATES.find((x) => x.id === chosen) || STORY_TEMPLATES[3];
           const fresh = createInitialState(chosen);
           // Start clean with a fresh share ID & template's own defaults (never leak previous recap's custom text)
           fresh.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
@@ -2674,7 +2647,7 @@
             </div>
             ${viewMode === 'edit' ? `
               <div class="creator-story-bar">
-                <button type="button" class="btn btn-sm btn-cream" data-open-new-story>✦ Create New Story (6 Templates)</button>
+                <button type="button" class="btn btn-sm btn-cream" data-open-new-story>✦ Create New Story (5 Templates)</button>
                 <button type="button" class="btn btn-sm btn-cream" data-open-text-editor>✎ Customize Story Text</button>
               </div>
             ` : ''}
