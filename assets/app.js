@@ -1134,9 +1134,14 @@
   /* --------------------------------------------------------------------------
      PERSISTENT MUSIC PLAYER
      -------------------------------------------------------------------------- */
+  let viewerTracks = null;
+  let viewerActiveTrackId = '';
+  let viewerSoundPopOpen = false;
+
   function getActiveTrack() {
-    const list = state.tracks || [];
-    return list.find((t) => t.id === state.activeTrackId) || list[0] || null;
+    const list = (viewerOpen && viewerTracks && viewerTracks.length) ? viewerTracks : (state.tracks || []);
+    const targetId = (viewerOpen && viewerActiveTrackId) ? viewerActiveTrackId : state.activeTrackId;
+    return list.find((t) => t.id === targetId) || list[0] || null;
   }
 
   function syncAudio() {
@@ -1601,20 +1606,67 @@
   let viewerFinaleTimers = [];
   let viewerObserver = null;
 
-  function syncViewerSoundBtn() {
+  function syncViewerSoundBtn(failed) {
     const btn = document.getElementById('viewer-sound-btn');
-    if (btn) btn.innerHTML = musicPlaying ? '♪ Pause Music' : '♪ Play Music';
+    if (btn) {
+      if (failed) btn.innerHTML = '♪ Tap to Play';
+      else btn.innerHTML = musicPlaying ? '♪ Music On' : '♪ Play Music';
+    }
+    const popPlay = document.getElementById('viewer-pop-play');
+    if (popPlay) popPlay.textContent = musicPlaying ? 'Pause' : 'Play';
+  }
+
+  async function startViewerMusicFromClick() {
+    const track = getActiveTrack();
+    if (!track) return false;
+    musicPlaying = true;
+    if (track.isAmbient) {
+      try {
+        applyMusicState();
+        syncViewerSoundBtn(false);
+        return true;
+      } catch (_) {
+        musicPlaying = false;
+        syncViewerSoundBtn(true);
+        return false;
+      }
+    }
+    // Uploaded audio track: explicitly await play() inside the user gesture
+    ambient.stop();
+    if (track.src && audioEl.src !== track.src) {
+      audioEl.src = track.src;
+      audioEl.load();
+    }
+    audioEl.loop = musicLoop;
+    audioEl.volume = musicMuted ? 0 : musicVolume;
+    try {
+      await audioEl.play();
+      syncViewerSoundBtn(false);
+      return true;
+    } catch (_) {
+      musicPlaying = false;
+      syncViewerSoundBtn(true);
+      toast('Tap "♪ Tap to Play" in the top bar to start the music.');
+      return false;
+    }
   }
 
   function openViewer(customSnapshot) {
     viewerSnapshot = customSnapshot || null;
     viewerOpen = true;
     viewerEnvelopeOpen = {};
+    viewerSoundPopOpen = false;
+    // Load the creator's selected music when viewing a shared recap!
+    if (viewerSnapshot && Array.isArray(viewerSnapshot.tracks) && viewerSnapshot.tracks.length > 0) {
+      viewerTracks = viewerSnapshot.tracks;
+      viewerActiveTrackId = viewerSnapshot.activeTrackId || viewerTracks[0].id;
+    } else {
+      viewerTracks = null;
+      viewerActiveTrackId = '';
+    }
     document.body.classList.add('viewer-active');
     renderMusic(); // hides bottom-right creator pill
 
-    const data = viewerSnapshot || Share.buildPublicSnapshot(state, { keepLocalUrls: true });
-    // Keep hydrated local media URLs if viewing locally (not from URL hash)
     const srcMonths = viewerSnapshot
       ? viewerSnapshot.months
       : state.months.filter((m) => !m.skipped && (m.memories.length > 0 || (m.diary && m.diary.visibility === 'shared')));
@@ -1644,13 +1696,50 @@
     soundBtn.type = 'button';
     soundBtn.id = 'viewer-sound-btn';
     soundBtn.className = 'viewer-hud-btn';
-    soundBtn.innerHTML = musicPlaying ? '♪ Pause Music' : '♪ Play Music';
-    soundBtn.addEventListener('click', togglePlay);
+    soundBtn.innerHTML = musicPlaying ? '♪ Music On' : '♪ Play Music';
+    soundBtn.addEventListener('click', () => {
+      viewerSoundPopOpen = !viewerSoundPopOpen;
+      soundPop.classList.toggle('hidden', !viewerSoundPopOpen);
+      if (!musicPlaying && viewerSoundPopOpen) {
+        startViewerMusicFromClick();
+      }
+    });
+
+    const soundPop = document.createElement('div');
+    soundPop.className = 'viewer-sound-pop hidden';
+    const currentTrackObj = getActiveTrack();
+    soundPop.innerHTML = `
+      <div class="viewer-sound-pop-row">
+        <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px">${esc(currentTrackObj ? currentTrackObj.title : 'Soundtrack')}</strong>
+        <button type="button" class="btn btn-sm btn-primary" style="padding:4px 10px;font-size:11px" id="viewer-pop-play">${musicPlaying ? 'Pause' : 'Play'}</button>
+      </div>
+      <div class="viewer-sound-pop-row">
+        <span class="mono" style="font-size:10px;color:var(--ink-faint)">VOL</span>
+        <input type="range" class="warm-range" id="viewer-vol-range" min="0" max="1" step="0.02" value="${musicMuted ? 0 : musicVolume}" />
+        <button type="button" class="icon-btn" id="viewer-mute-btn" style="width:28px;height:28px">${musicMuted ? '🔇' : '🔊'}</button>
+      </div>
+    `;
+    soundPop.querySelector('#viewer-pop-play').addEventListener('click', () => {
+      if (musicPlaying) togglePlay();
+      else startViewerMusicFromClick();
+    });
+    soundPop.querySelector('#viewer-vol-range').addEventListener('input', (e) => {
+      musicVolume = Number(e.target.value);
+      if (musicVolume > 0) musicMuted = false;
+      soundPop.querySelector('#viewer-mute-btn').textContent = musicMuted ? '🔇' : '🔊';
+      syncAudio();
+    });
+    soundPop.querySelector('#viewer-mute-btn').addEventListener('click', () => {
+      musicMuted = !musicMuted;
+      soundPop.querySelector('#viewer-mute-btn').textContent = musicMuted ? '🔇' : '🔊';
+      soundPop.querySelector('#viewer-vol-range').value = String(musicMuted ? 0 : musicVolume);
+      syncAudio();
+    });
 
     const fsBtn = document.createElement('button');
     fsBtn.type = 'button';
     fsBtn.className = 'viewer-hud-btn';
-    fsBtn.textContent = document.fullscreenElement ? '⤢ Exit Fullscreen' : '⤢ Fullscreen';
+    fsBtn.innerHTML = `⤢ <span class="hide-xs">${document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen'}</span>`;
     fsBtn.addEventListener('click', () => {
       if (!document.fullscreenElement && overlay.requestFullscreen) {
         overlay.requestFullscreen().catch(() => toast('Fullscreen unavailable in this window'));
@@ -1665,15 +1754,16 @@
     exitBtn.style.background = 'var(--ink)';
     exitBtn.style.color = 'var(--cream)';
     exitBtn.style.borderColor = 'var(--ink)';
-    exitBtn.textContent = viewerSnapshot ? 'Create My Own' : '✕ Exit Viewer';
+    exitBtn.textContent = viewerSnapshot ? 'Create My Own' : '✕ Exit';
     exitBtn.addEventListener('click', closeViewer);
 
     hud.appendChild(soundBtn);
     hud.appendChild(fsBtn);
     hud.appendChild(exitBtn);
     overlay.appendChild(hud);
+    overlay.appendChild(soundPop);
 
-    // 1. Cinematic Opening Hero
+    // 1. Cinematic Opening Hero — Music starts ONLY after clicking "View Story"
     const hero = document.createElement('section');
     hero.className = 'viewer-hero';
     hero.innerHTML = `
@@ -1681,13 +1771,14 @@
       <h1 class="viewer-hero-title">Welcome to my <span class="italic text-terracotta">journey</span> of 2026</h1>
       <p class="viewer-hero-sub">365 days, countless memories, people, places and little moments that made this year mine.</p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
-        <button type="button" class="btn btn-lg btn-primary" data-begin-sound>♪ Begin Journey with Music</button>
+        <button type="button" class="btn btn-lg btn-primary" data-view-story>View Story →</button>
         <button type="button" class="btn btn-lg btn-secondary" data-begin-quiet>Read Quietly ↓</button>
       </div>
+      <p class="viewer-music-hint">♪ Background music starts gently when you click View Story</p>
       <div class="viewer-hero-strip">${srcHero.map((h) => `<img src="${esc(h.src)}" alt="${esc(h.caption)}" />`).join('')}</div>
     `;
-    hero.querySelector('[data-begin-sound]').addEventListener('click', () => {
-      if (!musicPlaying) { musicPlaying = true; applyMusicState(); syncViewerSoundBtn(); }
+    hero.querySelector('[data-view-story]').addEventListener('click', () => {
+      startViewerMusicFromClick();
       const next = overlay.querySelector('[data-v-first]');
       if (next) next.scrollIntoView({ behavior: 'smooth' });
     });
@@ -1933,6 +2024,9 @@
   function closeViewer() {
     viewerOpen = false;
     viewerSnapshot = null;
+    viewerTracks = null;
+    viewerActiveTrackId = '';
+    viewerSoundPopOpen = false;
     viewerFinaleTimers.forEach(clearTimeout);
     viewerFinaleTimers = [];
     if (viewerFinaleCtrl) { viewerFinaleCtrl.stop(); viewerFinaleCtrl = null; }
@@ -1988,8 +2082,8 @@
           </nav>
           <div class="nav-actions">
             <span class="nav-progress"><span class="dot"></span><span class="mono">${prog.pct}%</span> captured</span>
-            <button type="button" class="btn btn-sm btn-primary" data-open-viewer>✦ View My Journey</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-toggle-mode>${viewMode === 'shared' ? '👁 Shared' : '✎ Edit'}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-open-viewer>✦ <span class="hide-xs">View My </span>Journey</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-toggle-mode>${viewMode === 'shared' ? '👁<span class="hide-xs"> Shared</span>' : '✎<span class="hide-xs"> Edit</span>'}</button>
             <button type="button" class="mobile-menu-btn" data-mobile-toggle aria-label="Menu">☰</button>
           </div>
         </div>
@@ -2110,24 +2204,29 @@
                 </div>
               </div>
 
-              ${!shareStatus.canShareLink ? `
-                <div class="share-status-banner">
-                  <strong>${esc(shareStatus.message)}</strong>
-                  <span>${esc(shareStatus.detail)}</span>
-                </div>
-              ` : `
-                <div class="share-status-banner ready">
-                  <strong>${state.share.visibility === 'private' ? 'Private mode is enabled' : esc(shareStatus.message)}</strong>
-                  <span>${state.share.visibility === 'private' ? 'Switch to Public to publish your recap to the cloud and create a shareable URL.' : esc(shareStatus.detail)}</span>
-                </div>
-              `}
+              ${viewMode === 'edit' ? (
+                !shareStatus.canShareLink ? `
+                  <div class="share-status-banner">
+                    <strong>${esc(shareStatus.message)}</strong>
+                    <span>${esc(shareStatus.detail)}</span>
+                  </div>
+                ` : `
+                  <div class="share-status-banner ready">
+                    <strong>${state.share.visibility === 'private' ? 'Private mode is enabled' : esc(shareStatus.message)}</strong>
+                    <span>${state.share.visibility === 'private' ? 'Switch to Public to publish your recap and create a shareable URL.' : esc(shareStatus.detail)}</span>
+                  </div>
+                `
+              ) : ''}
 
               <div class="share-link-box">
-                <input type="text" class="share-link-input" id="share-url-input" readonly value="${hasRealShareUrl ? esc(state.share.url) : ''}" placeholder="${shareStatus.canShareLink ? 'Click Generate Link to publish to Supabase' : esc(shareStatus.message)}" />
+                <input type="text" class="share-link-input" id="share-url-input" readonly value="${hasRealShareUrl ? esc(state.share.url) : ''}" placeholder="${shareStatus.canShareLink ? 'Click Generate Link to create your unique URL' : esc(shareStatus.message)}" />
                 <button type="button" class="btn btn-sm btn-primary" data-gen-link ${!shareStatus.canShareLink || state.share.visibility === 'private' ? 'disabled' : ''}>${hasRealShareUrl ? 'Update Link' : 'Generate Link'}</button>
                 <button type="button" class="btn btn-sm btn-secondary" data-copy-link ${!hasRealShareUrl ? 'disabled' : ''}>Copy Link</button>
               </div>
-              <p id="share-progress-msg" style="margin:6px 4px 0;font-size:12px;color:var(--terracotta);min-height:18px">${state.share.publishedAt && hasRealShareUrl ? `Last published ${esc(new Date(state.share.publishedAt).toLocaleString())}` : ''}</p>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-height:20px;margin:6px 4px 0">
+                <p id="share-progress-msg" style="margin:0;font-size:12px;color:var(--terracotta)">${state.share.publishedAt && hasRealShareUrl ? `Last updated ${esc(new Date(state.share.publishedAt).toLocaleString())} · ID: ${esc(state.share.id)}` : ''}</p>
+                ${viewMode === 'edit' && hasRealShareUrl ? `<button type="button" style="font-size:11.5px;color:var(--ink-soft);text-decoration:underline" data-new-share-id>+ New Recap URL</button>` : ''}
+              </div>
 
               <div class="share-platform-grid">
                 <button type="button" class="share-plat-btn" data-share-wa ${!hasRealShareUrl ? 'disabled' : ''}>WhatsApp</button>
@@ -2156,10 +2255,12 @@
                 <h4 class="serif" style="margin:0;font-size:1.3rem;font-weight:400">My journey of 2026</h4>
                 <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-soft)">${totalMemories} memories · ${state.bestOf.reduce((a, c) => a + c.entries.length, 0)} highlights · ${state.letters.length} letter(s)</p>
               </div>
-              <div class="cap-grid">
-                <div class="cap-item local"><strong>Works Locally</strong>Editing, Full-Screen Viewer, PDF export, JSON backup, audio upload, diary &amp; local storage.</div>
-                <div class="cap-item cloud"><strong>Needs HTTPS / Backend</strong>Real cross-device share links, live mic recording &amp; photo-rich video export across browsers.</div>
-              </div>
+              ${viewMode === 'edit' ? `
+                <div class="cap-grid">
+                  <div class="cap-item local"><strong>Works Locally</strong>Editing, Full-Screen Viewer, PDF export, JSON backup, audio upload, diary &amp; local storage.</div>
+                  <div class="cap-item cloud"><strong>Needs HTTPS / Backend</strong>Real cross-device share links, live mic recording &amp; photo-rich video export across browsers.</div>
+                </div>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -2561,16 +2662,26 @@
         state.share.publishedAt = new Date().toISOString();
         schedulePersist();
         renderApp();
-        toast('Recap published to Supabase! Share link ready.');
+        toast(res.isUpdate ? 'Recap updated! Your share link stays the same.' : 'Unique share link created!');
       } catch (err) {
         genBtn.disabled = false;
         genBtn.textContent = hasRealShareUrl ? 'Update Link' : 'Generate Link';
-        const msg = err && err.message ? err.message : 'Could not publish recap to Supabase.';
+        const msg = err && err.message ? err.message : 'Could not publish recap.';
         if (progMsg) {
           progMsg.style.color = 'var(--danger)';
           progMsg.textContent = msg;
         }
         toast(msg);
+      }
+    });
+
+    const newShareBtn = app.querySelector('[data-new-share-id]');
+    if (newShareBtn) newShareBtn.addEventListener('click', () => {
+      if (confirm('Start a brand-new shareable URL? Your previous link will stay saved online untouched, and clicking Generate Link will create a new unique ID.')) {
+        state.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
+        schedulePersist();
+        renderApp();
+        toast('Ready to generate a brand-new unique recap URL');
       }
     });
 
@@ -2711,7 +2822,7 @@
     // Check if opened directly via a real shared recap URL (?view=<id>)
     const params = new URLSearchParams(window.location.search);
     if (params.has('view')) {
-      toast('Loading shared 2026 recap…');
+      toast('Loading your 2026 story…');
     }
     const shared = await Share.loadSharedFromUrl(state.share && state.share.ownerToken, state.share && state.share.id);
     if (shared && shared.snapshot) {

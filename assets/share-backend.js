@@ -379,7 +379,36 @@
   }
 
   /**
+   * Checks whether a candidate recap ID already exists in Supabase (public rows).
+   * Returns true if collision detected, false if free (or table not yet selectable).
+   */
+  async function idExistsInCloud(candidateId) {
+    try {
+      const res = await fetch(
+        `${config.url}/rest/v1/recaps?id=eq.${encodeURIComponent(candidateId)}&select=id&limit=1`,
+        { headers: supabaseHeaders() }
+      );
+      if (!res.ok) return false;
+      const rows = await res.json();
+      return Array.isArray(rows) && rows.length > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function allocateUniqueStoryId() {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = generateStoryId();
+      const taken = await idExistsInCloud(candidate);
+      if (!taken) return candidate;
+    }
+    return 're26-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  /**
    * Publishes or updates the recap in Supabase (uploads all media blobs first, then upserts row).
+   * - Same recap (existing state.share.id + ownerToken) => updates in place, keeping the EXACT same URL.
+   * - New recap (no state.share.id) => allocates a fresh unique ID with collision checking.
    */
   async function createShareLink(state, visibility, getBlobFn, onProgress) {
     if (visibility === 'private') {
@@ -391,12 +420,13 @@
       throw new Error(status.message);
     }
 
-    const recapId = (state.share && state.share.id) || generateStoryId();
-    const ownerToken = (state.share && state.share.ownerToken) || generateOwnerToken();
+    const isUpdate = Boolean(state.share && state.share.id && state.share.ownerToken);
+    const recapId = isUpdate ? state.share.id : await allocateUniqueStoryId();
+    const ownerToken = isUpdate ? state.share.ownerToken : generateOwnerToken();
 
     const snapshot = await buildCloudSnapshot(state, recapId, getBlobFn, onProgress);
 
-    if (onProgress) onProgress('Saving recap to Supabase…');
+    if (onProgress) onProgress(isUpdate ? 'Updating your recap…' : 'Saving your recap…');
 
     const res = await fetch(`${config.url}/rest/v1/rpc/upsert_recap`, {
       method: 'POST',
@@ -417,7 +447,7 @@
     }
 
     const url = `${getDeployedBaseUrl()}?view=${encodeURIComponent(recapId)}`;
-    return { id: recapId, ownerToken, url };
+    return { id: recapId, ownerToken, url, isUpdate };
   }
 
   /**
