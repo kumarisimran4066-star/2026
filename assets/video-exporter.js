@@ -151,13 +151,14 @@
   function buildScenes(state) {
     const scenes = [];
 
+    const st = state.siteText || {};
     // 1. Opening Title Scene
     scenes.push({
       type: 'hero',
       label: 'Opening Title',
       duration: 3800,
-      title: 'Welcome to my journey of 2026',
-      subtitle: '365 days, countless memories, people, places and little moments.',
+      title: st.heroTitle || 'Welcome to my journey of 2026',
+      subtitle: st.heroSubtitle || '365 days, countless memories, people, places and little moments.',
       images: (state.heroCollage || []).slice(0, 4).map((h) => h.src),
     });
 
@@ -244,10 +245,10 @@
 
     // 6. Cinematic Finale Sequence
     const finBg = (state.finale && state.finale.backgroundImage) || 'images/finale-horizon.jpg';
-    const finMsg = (state.finale && state.finale.closingMessage) || '';
-    scenes.push({ type: 'finale', label: 'Goodbye, 2026', duration: 2500, phase: 0, image: finBg, message: '' });
-    scenes.push({ type: 'finale', label: 'Thank you', duration: 2600, phase: 1, image: finBg, message: '' });
-    scenes.push({ type: 'finale', label: 'Hello, 2027!', duration: 4000, phase: 2, image: finBg, message: finMsg });
+    const finMsg = (state.finale && state.finale.closingMessage) || st.finaleClosingMessage || '';
+    scenes.push({ type: 'finale', label: st.finaleGoodbye || 'Goodbye, 2026.', duration: 2500, phase: 0, image: finBg, message: '', text: st.finaleGoodbye || 'Goodbye, 2026.' });
+    scenes.push({ type: 'finale', label: st.finaleGratitude || 'Thank you', duration: 2600, phase: 1, image: finBg, message: '', text: st.finaleGratitude || 'Thank you for every little moment.' });
+    scenes.push({ type: 'finale', label: st.finaleHello || 'Hello, 2027!', duration: 4000, phase: 2, image: finBg, message: finMsg, text: st.finaleHello || 'Hello, 2027!', pre: st.finalePre || 'Goodbye, 2026 — thank you for every little moment.' });
 
     return scenes;
   }
@@ -673,20 +674,20 @@
           if (scene.phase === 0) {
             ctx.fillStyle = COLORS.cream;
             ctx.font = '300 84px Georgia, serif';
-            ctx.fillText('Goodbye, 2026.', WIDTH / 2, HEIGHT / 2 + 20 + slideY);
+            wrapLines(ctx, scene.text || 'Goodbye, 2026.', 1040, 2).forEach((ln, i) => ctx.fillText(ln, WIDTH / 2, HEIGHT / 2 + 20 + i * 92 + slideY));
           } else if (scene.phase === 1) {
             ctx.fillStyle = COLORS.cream;
             ctx.font = 'italic 300 58px Georgia, serif';
-            ctx.fillText('Thank you for every little moment.', WIDTH / 2, HEIGHT / 2 + 16 + slideY);
+            wrapLines(ctx, scene.text || 'Thank you for every little moment.', 1040, 2).forEach((ln, i) => ctx.fillText(ln, WIDTH / 2, HEIGHT / 2 + 16 + i * 68 + slideY));
           } else {
             if (!confettiSpawned) { confettiSpawned = true; spawnConfetti(); }
             ctx.globalAlpha = 1;
             ctx.fillStyle = COLORS.sand;
             ctx.font = 'italic 26px Georgia, serif';
-            ctx.fillText('Goodbye, 2026 — thank you for every little moment.', WIDTH / 2, HEIGHT / 2 - 68);
+            ctx.fillText(scene.pre || 'Goodbye, 2026 — thank you for every little moment.', WIDTH / 2, HEIGHT / 2 - 68);
             ctx.fillStyle = COLORS.cream;
             ctx.font = '400 104px Georgia, serif';
-            ctx.fillText('Hello, 2027!', WIDTH / 2, HEIGHT / 2 + 34);
+            ctx.fillText(scene.text || 'Hello, 2027!', WIDTH / 2, HEIGHT / 2 + 34);
             if (scene.message) {
               ctx.fillStyle = 'rgba(248,244,238,0.88)';
               ctx.font = '300 22px system-ui, sans-serif';

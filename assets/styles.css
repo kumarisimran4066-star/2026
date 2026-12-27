@@ -2709,6 +2709,44 @@ a {
   color: var(--ink-faint);
 }
 
+/* Text Editor Modal Tabs */
+.text-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(226, 214, 200, 0.75);
+}
+.text-tab {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink-soft);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.text-tab:hover { border-color: rgba(193, 108, 73, 0.45); color: var(--ink); }
+.text-tab.active { background: var(--terracotta); border-color: var(--terracotta); color: #fff; }
+.text-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.text-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.text-reset-link {
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-decoration: underline;
+}
+.text-reset-link:hover { color: var(--terracotta); }
+
 /* ============================================================================
    RESPONSIVE (Phones, Tablets, Laptops & Wide Monitors)
    ============================================================================ */

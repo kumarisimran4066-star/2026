@@ -42,10 +42,82 @@
     { value: 'Custom', label: 'Custom recipient' },
   ];
 
+  const DEFAULT_SITE_TEXT = {
+    // Hero & Opening
+    heroBrandTag: 'Your Year, Your Story',
+    heroTitle: 'Welcome to my journey of 2026',
+    heroSubtitle: '365 days, countless memories, people, places and little moments that made this year mine.',
+    heroPrimaryBtn: 'View My Journey →',
+    heroSecondaryBtn: 'Start Editing',
+    heroQuote: 'Keep the quiet days too.',
+    heroQuoteMeta: 'VOLUME NO. 26',
+    heroScrollHint: 'Scroll to begin',
+    // Navigation & Footer
+    navMonths: 'Months',
+    navBestOf: 'Best of 2026',
+    navLessons: 'Lessons',
+    navLetter: 'Letter',
+    navShare: 'Share',
+    navViewJourney: 'View My Journey',
+    footerNote: 'Saved privately in your browser',
+    // Monthly Recap
+    monthsEyebrow: 'Chapter 01 — Monthly Recap',
+    monthsTitle: 'Twelve months, folded into one story.',
+    monthsSubtitle: 'Upload photos, videos, and voice notes for each memory, write private or shared diaries, or gently skip quiet months.',
+    monthsEmptyTitleSuffix: 'is still waiting for its story',
+    monthsEmptyDesc: 'Add a photo, short video, or voice note — or skip this month if it was simply quiet.',
+    monthsAddBtn: '＋ Add Memory',
+    monthsDiaryBtn: 'Write My Monthly Diary ✍️',
+    monthsSkipBtn: 'Skip Month',
+    // Best of 2026
+    bestEyebrow: 'Chapter 02 — Best of My 2026',
+    bestTitle: 'The little things that made my year.',
+    bestSubtitle: 'Thirteen curated keepsakes — click any card to read, add multiple favourites, or frame a photo beside the memory.',
+    bestEmptyLabel: 'Add a photo & note',
+    // Lessons of the Year
+    lessonsEyebrow: 'Chapter 03 — Lessons of the Year',
+    lessonsTitle: 'Every year leaves us a little wiser.',
+    lessonsSubtitle: 'Slow down with seven journal prompts and leave honest footprints for the person you are becoming.',
+    lessonsIndexLabel: 'Journal Prompts',
+    lessonsPlaceholder: 'Take a quiet breath and write whatever comes to mind...',
+    lessonsPrevBtn: '← Previous prompt',
+    lessonsNextBtn: 'Next prompt →',
+    // Letter & Share
+    letterEyebrow: 'Chapter 04 — Letter to Someone Special',
+    letterTitle: 'A letter from my heart.',
+    letterSubtitle: 'Seal a note with photos and a voice memo — click the wax seal to open the envelope and let it unfold.',
+    letterSealHint: 'Click seal to open letter',
+    letterNewBtn: '＋ Write New Letter',
+    shareEyebrow: 'Chapter 05 — Share & Export My 2026 Journey',
+    shareTitle: 'Share your story, not your editor.',
+    shareSubtitle: 'Export a real recap video, save a PDF keepsake, or publish a real HTTPS link.',
+    shareCardTitle: 'My journey of 2026',
+    // Finale / Ending
+    finaleChip: '✦ The Closing Page',
+    finaleGoodbye: 'Goodbye, 2026.',
+    finaleGratitude: 'Thank you for every little moment.',
+    finalePre: 'Goodbye, 2026 — thank you for every little moment.',
+    finaleHello: 'Hello, 2027!',
+    finaleReplayBtn: '↑ Replay Journey',
+    finaleCelebrationBtn: '↻ Replay Celebration',
+    // Viewer Opening
+    viewerEyebrow: 're:2026 — A Year in Motion',
+    viewerViewStoryBtn: 'View Story →',
+    viewerReadQuietlyBtn: 'Read Quietly ↓',
+    viewerMusicHint: '♪ Background music starts gently when you click View Story',
+  };
+
+  function getTxt(source, key) {
+    const st = source && source.siteText;
+    if (st && typeof st[key] === 'string' && st[key].length > 0) return st[key];
+    return DEFAULT_SITE_TEXT[key] || '';
+  }
+
   function createInitialState() {
     const now = Date.now();
     return {
       ownerName: 'My Story',
+      siteText: { ...DEFAULT_SITE_TEXT },
       heroCollage: [
         { id: 'hc-1', src: 'images/hero-morning.jpg', caption: 'Slow Sunday espresso & blank pages', monthTag: 'JAN 2026' },
         { id: 'hc-2', src: 'images/hero-coast.jpg', caption: 'Golden hour along the sandstone coast', monthTag: 'JUL 2026' },
@@ -293,6 +365,7 @@
     }
     raw.tracks = await Promise.all((raw.tracks || []).map(async (t) => t.mediaId ? { ...t, src: await resolveUrl(t.mediaId, t.src) } : t));
     if (!raw.share) raw.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
+    raw.siteText = Object.assign({}, DEFAULT_SITE_TEXT, raw.siteText || {});
     return raw;
   }
 
@@ -1763,18 +1836,19 @@
     overlay.appendChild(hud);
     overlay.appendChild(soundPop);
 
+    const t = (key) => getTxt(viewerSnapshot || state, key);
     // 1. Cinematic Opening Hero — Music starts ONLY after clicking "View Story"
     const hero = document.createElement('section');
     hero.className = 'viewer-hero';
     hero.innerHTML = `
-      <span class="eyebrow centered">re:2026 — A Year in Motion</span>
-      <h1 class="viewer-hero-title">Welcome to my <span class="italic text-terracotta">journey</span> of 2026</h1>
-      <p class="viewer-hero-sub">365 days, countless memories, people, places and little moments that made this year mine.</p>
+      <span class="eyebrow centered">${esc(t('viewerEyebrow'))}</span>
+      <h1 class="viewer-hero-title">${esc(t('heroTitle'))}</h1>
+      <p class="viewer-hero-sub">${esc(t('heroSubtitle'))}</p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
-        <button type="button" class="btn btn-lg btn-primary" data-view-story>View Story →</button>
-        <button type="button" class="btn btn-lg btn-secondary" data-begin-quiet>Read Quietly ↓</button>
+        <button type="button" class="btn btn-lg btn-primary" data-view-story>${esc(t('viewerViewStoryBtn'))}</button>
+        <button type="button" class="btn btn-lg btn-secondary" data-begin-quiet>${esc(t('viewerReadQuietlyBtn'))}</button>
       </div>
-      <p class="viewer-music-hint">♪ Background music starts gently when you click View Story</p>
+      <p class="viewer-music-hint">${esc(t('viewerMusicHint'))}</p>
       <div class="viewer-hero-strip">${srcHero.map((h) => `<img src="${esc(h.src)}" alt="${esc(h.caption)}" />`).join('')}</div>
     `;
     hero.querySelector('[data-view-story]').addEventListener('click', () => {
@@ -1864,7 +1938,7 @@
       const bSec = document.createElement('section');
       bSec.className = 'viewer-chapter reveal';
       if (!srcMonths.length) bSec.setAttribute('data-v-first', '');
-      bSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">Highlights</span><h2>The little things that made <span class="italic text-terracotta">my year</span>.</h2></div>`;
+      bSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">${esc(t('bestEyebrow'))}</span><h2>${esc(t('bestTitle'))}</h2></div>`;
       const grid = document.createElement('div');
       grid.className = 'viewer-best-grid';
       srcBest.forEach((cat) => {
@@ -1883,7 +1957,7 @@
     if (srcLessons.length > 0) {
       const lSec = document.createElement('section');
       lSec.className = 'viewer-chapter reveal';
-      lSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">Reflections</span><h2>Every year leaves us a little <span class="italic text-terracotta">wiser</span>.</h2></div>`;
+      lSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">${esc(t('lessonsEyebrow'))}</span><h2>${esc(t('lessonsTitle'))}</h2></div>`;
       const list = document.createElement('div');
       list.className = 'viewer-lessons-list';
       srcLessons.forEach((l) => {
@@ -1900,7 +1974,7 @@
     if (srcLetters.length > 0) {
       const ltSec = document.createElement('section');
       ltSec.className = 'viewer-chapter reveal';
-      ltSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">Sealed with Love</span><h2>A letter from my <span class="italic text-terracotta">heart</span>.</h2></div>`;
+      ltSec.innerHTML = `<div class="viewer-month-banner"><div class="viewer-divider"></div><span class="m-num">${esc(t('letterEyebrow'))}</span><h2>${esc(t('letterTitle'))}</h2></div>`;
       const wrap = document.createElement('div');
       wrap.style.display = 'flex'; wrap.style.flexDirection = 'column'; wrap.style.gap = '34px';
 
@@ -1922,7 +1996,7 @@
                 <div class="envelope-label">
                   <small>For ${esc(lt.recipientType)}</small>
                   <strong>${esc(lt.recipientName)}</strong>
-                  <span class="hint">Click seal to open letter</span>
+                  <span class="hint">${esc(t('letterSealHint'))}</span>
                 </div>
               </div>`;
             stage.querySelector('.envelope-closed').addEventListener('click', () => { viewerEnvelopeOpen[lt.id] = true; renderViewerLetters(); });
@@ -1962,12 +2036,12 @@
       <div class="finale-veil"></div>
       <canvas class="finale-canvas"></canvas>
       <div class="finale-content">
-        <span class="finale-chip">✦ The Closing Page</span>
+        <span class="finale-chip">${esc(t('finaleChip'))}</span>
         <div class="finale-stage" data-vf-stage></div>
         ${srcFinale.closingMessage ? `<p class="finale-msg">${esc(srcFinale.closingMessage)}</p>` : ''}
         <div class="finale-actions">
-          <button type="button" class="btn btn-lg btn-secondary" data-vf-replay>↑ Replay Journey</button>
-          <button type="button" class="btn btn-lg btn-cream" style="background:rgba(248,244,238,0.14);color:var(--cream);border-color:rgba(248,244,238,0.3)" data-vf-exit>${viewerSnapshot ? 'Build Your Own 2026 Recap' : 'Return to Editor'}</button>
+          <button type="button" class="btn btn-lg btn-secondary" data-vf-replay>${esc(t('finaleReplayBtn'))}</button>
+          <button type="button" class="btn btn-lg btn-cream" style="background:rgba(248,244,238,0.14);color:var(--cream);border-color:rgba(248,244,238,0.3)" data-vf-exit>${viewerSnapshot ? 'Create My Own' : 'Return to Editor'}</button>
         </div>
       </div>
     `;
@@ -1980,9 +2054,9 @@
     let vPhase = 0;
     let vBurst = false;
     function renderVPhase(p) {
-      if (p === 0) stage.innerHTML = `<h2 class="finale-heading">Goodbye, <span class="sand">2026</span>.</h2>`;
-      else if (p === 1) stage.innerHTML = `<h2 class="finale-heading mid">Thank you for every little moment.</h2>`;
-      else stage.innerHTML = `<p class="finale-pre">Goodbye, 2026 — thank you for every little moment.</p><h2 class="finale-heading">Hello, <span class="sand">2027</span>!</h2>`;
+      if (p === 0) stage.innerHTML = `<h2 class="finale-heading">${esc(t('finaleGoodbye'))}</h2>`;
+      else if (p === 1) stage.innerHTML = `<h2 class="finale-heading mid">${esc(t('finaleGratitude'))}</h2>`;
+      else stage.innerHTML = `<p class="finale-pre">${esc(t('finalePre'))}</p><h2 class="finale-heading">${esc(t('finaleHello'))}</h2>`;
     }
     renderVPhase(0);
     fin.querySelector('[data-vf-replay]').addEventListener('click', () => {
@@ -2045,6 +2119,248 @@
   }
 
   /* --------------------------------------------------------------------------
+     ORGANIZED "EDIT TEXT" MODAL (Makes every user-facing text customizable)
+     -------------------------------------------------------------------------- */
+  const TEXT_EDITOR_TABS = [
+    {
+      id: 'hero', label: 'Hero', fields: [
+        { key: 'heroBrandTag', label: 'Brand Tagline' },
+        { key: 'heroTitle', label: 'Main Heading' },
+        { key: 'heroSubtitle', label: 'Subtitle / Description', multi: true },
+        { key: 'heroPrimaryBtn', label: 'Primary Button Label' },
+        { key: 'heroSecondaryBtn', label: 'Secondary Button Label' },
+        { key: 'heroQuote', label: 'Floating Quote Note' },
+        { key: 'heroQuoteMeta', label: 'Quote Caption Stamp' },
+        { key: 'heroScrollHint', label: 'Scroll Hint' },
+      ],
+    },
+    {
+      id: 'nav', label: 'Navigation', fields: [
+        { key: 'navMonths', label: 'Months Link' },
+        { key: 'navBestOf', label: 'Best of Year Link' },
+        { key: 'navLessons', label: 'Lessons Link' },
+        { key: 'navLetter', label: 'Letter Link' },
+        { key: 'navShare', label: 'Share Link' },
+        { key: 'navViewJourney', label: 'View Journey Button' },
+        { key: 'footerNote', label: 'Footer Note' },
+      ],
+    },
+    {
+      id: 'months', label: 'Months', fields: [
+        { key: 'monthsEyebrow', label: 'Section Label' },
+        { key: 'monthsTitle', label: 'Section Heading' },
+        { key: 'monthsSubtitle', label: 'Section Description', multi: true },
+        { key: 'monthsAddBtn', label: 'Add Memory Button' },
+        { key: 'monthsDiaryBtn', label: 'Monthly Diary Button' },
+        { key: 'monthsSkipBtn', label: 'Skip Month Button' },
+        { key: 'monthsEmptyTitleSuffix', label: 'Empty Month Heading Suffix' },
+        { key: 'monthsEmptyDesc', label: 'Empty Month Description', multi: true },
+      ],
+      extra: 'months',
+    },
+    {
+      id: 'best', label: 'Best & Lessons', fields: [
+        { key: 'bestEyebrow', label: 'Best Of Section Label' },
+        { key: 'bestTitle', label: 'Best Of Heading' },
+        { key: 'bestSubtitle', label: 'Best Of Description', multi: true },
+        { key: 'bestEmptyLabel', label: 'Best Of Empty Card Label' },
+        { key: 'lessonsEyebrow', label: 'Lessons Section Label' },
+        { key: 'lessonsTitle', label: 'Lessons Heading' },
+        { key: 'lessonsSubtitle', label: 'Lessons Description', multi: true },
+        { key: 'lessonsIndexLabel', label: 'Prompts List Heading' },
+        { key: 'lessonsPlaceholder', label: 'Journal Answer Placeholder' },
+        { key: 'lessonsPrevBtn', label: 'Previous Prompt Button' },
+        { key: 'lessonsNextBtn', label: 'Next Prompt Button' },
+      ],
+      extra: 'lessons',
+    },
+    {
+      id: 'letter', label: 'Letter & Share', fields: [
+        { key: 'letterEyebrow', label: 'Letter Section Label' },
+        { key: 'letterTitle', label: 'Letter Heading' },
+        { key: 'letterSubtitle', label: 'Letter Description', multi: true },
+        { key: 'letterSealHint', label: 'Envelope Seal Hint' },
+        { key: 'letterNewBtn', label: 'New Letter Button' },
+        { key: 'shareEyebrow', label: 'Share Section Label' },
+        { key: 'shareTitle', label: 'Share Heading' },
+        { key: 'shareSubtitle', label: 'Share Description', multi: true },
+        { key: 'shareCardTitle', label: 'Share Preview Card Title' },
+      ],
+    },
+    {
+      id: 'ending', label: 'Ending & Viewer', fields: [
+        { key: 'finaleChip', label: 'Ending Badge Text' },
+        { key: 'finaleGoodbye', label: 'Goodbye 2026 Heading' },
+        { key: 'finaleGratitude', label: 'Thank You Transition Text' },
+        { key: 'finalePre', label: 'Hello 2027 Subtitle' },
+        { key: 'finaleHello', label: 'Hello 2027 Heading' },
+        { key: 'finaleReplayBtn', label: 'Replay Journey Button' },
+        { key: 'finaleCelebrationBtn', label: 'Replay Celebration Button' },
+        { key: 'viewerEyebrow', label: 'Viewer Opening Eyebrow' },
+        { key: 'viewerViewStoryBtn', label: 'Viewer Start Button' },
+        { key: 'viewerReadQuietlyBtn', label: 'Viewer Quiet Button' },
+        { key: 'viewerMusicHint', label: 'Viewer Music Hint' },
+      ],
+    },
+  ];
+
+  function openTextEditorModal(initialTab) {
+    if (!state.siteText) state.siteText = { ...DEFAULT_SITE_TEXT };
+    const draft = Object.assign({}, DEFAULT_SITE_TEXT, state.siteText);
+    const monthDrafts = state.months.map((m) => ({ name: m.name, prompt: m.prompt }));
+    const lessonDrafts = state.lessons.map((l) => ({ prompt: l.prompt, hint: l.hint }));
+    const catDrafts = state.bestOf.map((c) => ({ label: c.label, subtitle: c.subtitle }));
+    let curTab = initialTab || 'hero';
+
+    openModal({
+      title: '✎ Customize Website Text',
+      subtitle: 'Edit headings, descriptions, button labels, prompts, empty states, and ending text. Changes save to your recap and appear in shared links.',
+      sizeClass: 'wide',
+      buildBody: (body) => {
+        function render() {
+          body.innerHTML = '';
+          const tabBar = document.createElement('div');
+          tabBar.className = 'text-tabs';
+          TEXT_EDITOR_TABS.forEach((t) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `text-tab ${curTab === t.id ? 'active' : ''}`;
+            b.textContent = t.label;
+            b.addEventListener('click', () => { curTab = t.id; render(); });
+            tabBar.appendChild(b);
+          });
+          body.appendChild(tabBar);
+
+          const tabObj = TEXT_EDITOR_TABS.find((x) => x.id === curTab) || TEXT_EDITOR_TABS[0];
+          const grid = document.createElement('div');
+          grid.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+
+          tabObj.fields.forEach((f) => {
+            const row = document.createElement('div');
+            row.className = 'text-field-row';
+            const head = document.createElement('div');
+            head.className = 'text-field-head';
+            head.innerHTML = `<label style="margin:0;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)">${esc(f.label)}</label>`;
+            const rst = document.createElement('button');
+            rst.type = 'button'; rst.className = 'text-reset-link'; rst.textContent = 'Reset';
+            const inp = f.multi ? document.createElement('textarea') : document.createElement('input');
+            inp.className = f.multi ? 'textarea' : 'input';
+            if (f.multi) inp.rows = 2;
+            inp.value = draft[f.key] || '';
+            inp.addEventListener('input', (e) => { draft[f.key] = e.target.value; });
+            rst.addEventListener('click', () => { draft[f.key] = DEFAULT_SITE_TEXT[f.key]; inp.value = DEFAULT_SITE_TEXT[f.key]; });
+            head.appendChild(rst);
+            row.appendChild(head);
+            row.appendChild(inp);
+            grid.appendChild(row);
+          });
+
+          if (tabObj.extra === 'months') {
+            const hdr = document.createElement('div');
+            hdr.style.cssText = 'padding-top:14px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--terracotta)';
+            hdr.textContent = 'Monthly Titles & Introductory Descriptions';
+            grid.appendChild(hdr);
+            monthDrafts.forEach((md, idx) => {
+              const pair = document.createElement('div');
+              pair.className = 'form-grid-3';
+              pair.innerHTML = `<input class="input" value="${esc(md.prompt)}" placeholder="Month intro..." /><input class="input" value="${esc(md.name)}" placeholder="Month title..." />`;
+              pair.children[0].addEventListener('input', (e) => { md.prompt = e.target.value; });
+              pair.children[1].addEventListener('input', (e) => { md.name = e.target.value; });
+              pair.style.order = String(idx);
+              // Swap so name is left, prompt is right
+              pair.innerHTML = '';
+              const nIn = document.createElement('input'); nIn.className = 'input'; nIn.value = md.name; nIn.placeholder = MONTH_META[idx].name;
+              const pIn = document.createElement('input'); pIn.className = 'input'; pIn.value = md.prompt; pIn.placeholder = MONTH_META[idx].prompt;
+              nIn.addEventListener('input', (e) => { md.name = e.target.value; });
+              pIn.addEventListener('input', (e) => { md.prompt = e.target.value; });
+              pair.style.gridTemplateColumns = '1fr 2fr';
+              pair.appendChild(nIn); pair.appendChild(pIn);
+              grid.appendChild(pair);
+            });
+          }
+
+          if (tabObj.extra === 'lessons') {
+            const hdr1 = document.createElement('div');
+            hdr1.style.cssText = 'padding-top:14px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--terracotta)';
+            hdr1.textContent = 'Journal Prompts & Hints';
+            grid.appendChild(hdr1);
+            lessonDrafts.forEach((ld) => {
+              const pair = document.createElement('div');
+              pair.className = 'form-grid-2';
+              const q = document.createElement('input'); q.className = 'input'; q.value = ld.prompt; q.placeholder = 'Prompt question...';
+              const h = document.createElement('input'); h.className = 'input'; h.value = ld.hint; h.placeholder = 'Hint text...';
+              q.addEventListener('input', (e) => { ld.prompt = e.target.value; });
+              h.addEventListener('input', (e) => { ld.hint = e.target.value; });
+              pair.appendChild(q); pair.appendChild(h);
+              grid.appendChild(pair);
+            });
+
+            const hdr2 = document.createElement('div');
+            hdr2.style.cssText = 'padding-top:14px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--terracotta)';
+            hdr2.textContent = 'Best of 2026 Category Titles & Descriptions';
+            grid.appendChild(hdr2);
+            catDrafts.forEach((cd) => {
+              const pair = document.createElement('div');
+              pair.className = 'form-grid-2';
+              const l = document.createElement('input'); l.className = 'input'; l.value = cd.label; l.placeholder = 'Category title...';
+              const s = document.createElement('input'); s.className = 'input'; s.value = cd.subtitle; s.placeholder = 'Short description...';
+              l.addEventListener('input', (e) => { cd.label = e.target.value; });
+              s.addEventListener('input', (e) => { cd.subtitle = e.target.value; });
+              pair.appendChild(l); pair.appendChild(s);
+              grid.appendChild(pair);
+            });
+          }
+
+          body.appendChild(grid);
+        }
+        render();
+      },
+      buildFooter: (foot, close) => {
+        const restoreAll = document.createElement('button');
+        restoreAll.type = 'button';
+        restoreAll.className = 'btn btn-sm btn-cream';
+        restoreAll.textContent = '↺ Restore All Defaults';
+        restoreAll.addEventListener('click', () => {
+          if (!confirm('Restore all website labels, headings, and prompts back to default text?')) return;
+          state.siteText = { ...DEFAULT_SITE_TEXT };
+          state.months.forEach((m, i) => { m.name = MONTH_META[i].name; m.prompt = MONTH_META[i].prompt; });
+          schedulePersist(); close(); renderApp(); toast('Default text restored');
+        });
+
+        const right = document.createElement('div');
+        right.style.display = 'flex'; right.style.gap = '8px';
+        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-secondary'; cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', close);
+        const save = document.createElement('button'); save.type = 'button'; save.className = 'btn btn-primary'; save.textContent = 'Save All Text';
+        save.addEventListener('click', () => {
+          state.siteText = Object.assign({}, DEFAULT_SITE_TEXT, draft);
+          state.months.forEach((m, i) => {
+            if (monthDrafts[i]) {
+              m.name = monthDrafts[i].name.trim() || MONTH_META[i].name;
+              m.prompt = monthDrafts[i].prompt.trim();
+            }
+          });
+          state.lessons.forEach((l, i) => {
+            if (lessonDrafts[i]) {
+              l.prompt = lessonDrafts[i].prompt.trim() || l.prompt;
+              l.hint = lessonDrafts[i].hint.trim();
+            }
+          });
+          state.bestOf.forEach((c, i) => {
+            if (catDrafts[i]) {
+              c.label = catDrafts[i].label.trim() || c.label;
+              c.subtitle = catDrafts[i].subtitle.trim();
+            }
+          });
+          schedulePersist(); close(); renderApp(); toast('Website text saved!');
+        });
+        right.appendChild(cancel); right.appendChild(save);
+        foot.appendChild(restoreAll); foot.appendChild(right);
+      },
+    });
+  }
+
+  /* --------------------------------------------------------------------------
      MAIN CREATOR / EDITOR RENDER
      -------------------------------------------------------------------------- */
   let mainObserver = null;
@@ -2067,6 +2383,7 @@
     const activeLetter = state.letters.find((l) => l.id === activeLetterId) || state.letters[0] || null;
     const shareStatus = Share.getShareStatus();
     const hasRealShareUrl = shareStatus.canShareLink && Share.isRealHttpsUrl(state.share.url) && state.share.visibility === 'public';
+    const tx = (key) => getTxt(state, key);
 
     app.innerHTML = `
       <!-- NAVBAR -->
@@ -2074,26 +2391,28 @@
         <div class="navbar-inner">
           <a href="#top" class="logo">re:<span class="text-terracotta">2026</span>.<span class="edition">Edition</span></a>
           <nav class="nav-links">
-            <a href="#months">Months</a>
-            <a href="#best-of">Best of 2026</a>
-            <a href="#lessons">Lessons</a>
-            <a href="#letter">Letter</a>
-            <a href="#share">Share</a>
+            <a href="#months">${esc(tx('navMonths'))}</a>
+            <a href="#best-of">${esc(tx('navBestOf'))}</a>
+            <a href="#lessons">${esc(tx('navLessons'))}</a>
+            <a href="#letter">${esc(tx('navLetter'))}</a>
+            <a href="#share">${esc(tx('navShare'))}</a>
           </nav>
           <div class="nav-actions">
             <span class="nav-progress"><span class="dot"></span><span class="mono">${prog.pct}%</span> captured</span>
-            <button type="button" class="btn btn-sm btn-primary" data-open-viewer>✦ <span class="hide-xs">View My </span>Journey</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-toggle-mode>${viewMode === 'shared' ? '👁<span class="hide-xs"> Shared</span>' : '✎<span class="hide-xs"> Edit</span>'}</button>
+            ${viewMode === 'edit' ? `<button type="button" class="btn btn-sm btn-cream" data-open-text-editor title="Edit all website text">✎ <span class="hide-xs">Edit Text</span></button>` : ''}
+            <button type="button" class="btn btn-sm btn-primary" data-open-viewer>✦ <span class="hide-xs">${esc(tx('navViewJourney'))}</span></button>
+            <button type="button" class="btn btn-sm btn-secondary" data-toggle-mode>${viewMode === 'shared' ? '👁<span class="hide-xs"> Shared</span>' : '✎<span class="hide-xs"> Mode</span>'}</button>
             <button type="button" class="mobile-menu-btn" data-mobile-toggle aria-label="Menu">☰</button>
           </div>
         </div>
         <div class="mobile-drawer ${mobileMenuOpen ? 'open' : ''}" id="mobile-drawer">
-          <a href="#months">Months</a>
-          <a href="#best-of">Best of 2026</a>
-          <a href="#lessons">Lessons</a>
-          <a href="#letter">Letter</a>
-          <a href="#share">Share</a>
-          <a href="#finale">Goodbye 2026</a>
+          <a href="#months">${esc(tx('navMonths'))}</a>
+          <a href="#best-of">${esc(tx('navBestOf'))}</a>
+          <a href="#lessons">${esc(tx('navLessons'))}</a>
+          <a href="#letter">${esc(tx('navLetter'))}</a>
+          <a href="#share">${esc(tx('navShare'))}</a>
+          <a href="#finale">${esc(tx('finaleGoodbye'))}</a>
+          ${viewMode === 'edit' ? `<button type="button" class="btn btn-sm btn-cream" style="margin-top:6px" data-open-text-editor>✎ Edit Website Text</button>` : ''}
         </div>
       </header>
 
@@ -2103,12 +2422,12 @@
         <input type="file" accept="image/*" class="hidden" id="hero-upload-input" />
         <div class="hero-grid">
           <div class="hero-copy">
-            <div class="hero-brand-pill"><strong>re:<span class="text-terracotta">2026</span>.</strong><span class="sep"></span><span>Your Year, Your Story</span></div>
-            <h1 class="hero-title">Welcome to my <span class="accent">journey</span> of 2026</h1>
-            <p class="hero-subtitle">365 days, countless memories, people, places and little moments that made this year mine.</p>
+            <div class="hero-brand-pill"><strong>re:<span class="text-terracotta">2026</span>.</strong><span class="sep"></span><span>${esc(tx('heroBrandTag'))}</span></div>
+            <h1 class="hero-title">${esc(tx('heroTitle'))}</h1>
+            <p class="hero-subtitle">${esc(tx('heroSubtitle'))}</p>
             <div class="hero-cta">
-              <button type="button" class="btn btn-lg btn-primary" data-open-viewer>View My Journey →</button>
-              <a href="#months" class="btn btn-lg btn-secondary">Start Editing</a>
+              <button type="button" class="btn btn-lg btn-primary" data-open-viewer>${esc(tx('heroPrimaryBtn'))}</button>
+              <a href="#months" class="btn btn-lg btn-secondary">${esc(tx('heroSecondaryBtn'))}</a>
             </div>
             <div class="hero-stats">
               <div class="hero-stat"><strong>12</strong><span>Chapters</span></div>
@@ -2119,11 +2438,11 @@
           </div>
           <div class="hero-collage-wrap">
             <div class="hero-collage" id="hero-collage"></div>
-            <div class="hero-quote-chip"><div class="mark">“</div><div><p>Keep the quiet days too.</p><span>VOLUME NO. 26</span></div></div>
+            <div class="hero-quote-chip"><div class="mark">“</div><div><p>${esc(tx('heroQuote'))}</p><span>${esc(tx('heroQuoteMeta'))}</span></div></div>
             ${viewMode === 'edit' ? `<button type="button" class="btn btn-sm btn-secondary hero-collage-add" data-hero-add>＋ Replace / Add Collage</button>` : ''}
           </div>
         </div>
-        <div class="scroll-hint"><a href="#months"><span>Scroll to begin</span><span class="arrow-circle">↓</span></a></div>
+        <div class="scroll-hint"><a href="#months"><span>${esc(tx('heroScrollHint'))}</span><span class="arrow-circle">↓</span></a></div>
       </section>
 
       <!-- MONTHLY RECAP -->
@@ -2131,9 +2450,9 @@
         <div class="container">
           <div class="section-header-row reveal">
             <div>
-              <span class="eyebrow">Chapter 01 — Monthly Recap</span>
-              <h2 class="section-title">Twelve months, folded into <span class="accent">one story</span>.</h2>
-              <p class="section-subtitle">Upload photos, videos, and voice notes for each memory, write private or shared diaries, or gently skip quiet months.</p>
+              <span class="eyebrow">${esc(tx('monthsEyebrow'))}</span>
+              <h2 class="section-title">${esc(tx('monthsTitle'))}</h2>
+              <p class="section-subtitle">${esc(tx('monthsSubtitle'))}</p>
             </div>
             <div class="progress-card">
               <div class="progress-top"><span>Year Progress</span><strong>${prog.pct}%</strong></div>
@@ -2150,9 +2469,9 @@
       <section id="best-of" class="section alt">
         <div class="container">
           <div class="reveal" style="margin-bottom:44px">
-            <span class="eyebrow">Chapter 02 — Best of My 2026</span>
-            <h2 class="section-title">The little things that made <span class="accent">my year</span>.</h2>
-            <p class="section-subtitle">Thirteen curated keepsakes — click any card to read, add multiple favourites, or frame a photo beside the memory.</p>
+            <span class="eyebrow">${esc(tx('bestEyebrow'))}</span>
+            <h2 class="section-title">${esc(tx('bestTitle'))}</h2>
+            <p class="section-subtitle">${esc(tx('bestSubtitle'))}</p>
           </div>
           <div class="best-grid" id="best-grid"></div>
         </div>
@@ -2163,9 +2482,9 @@
         <div class="container">
           <div class="section-header-row reveal">
             <div>
-              <span class="eyebrow">Chapter 03 — Lessons of the Year</span>
-              <h2 class="section-title">Every year leaves us a little <span class="accent">wiser</span>.</h2>
-              <p class="section-subtitle">Slow down with seven journal prompts and leave honest footprints for the person you are becoming.</p>
+              <span class="eyebrow">${esc(tx('lessonsEyebrow'))}</span>
+              <h2 class="section-title">${esc(tx('lessonsTitle'))}</h2>
+              <p class="section-subtitle">${esc(tx('lessonsSubtitle'))}</p>
             </div>
             <span class="pill-badge accent" style="padding:8px 15px;font-size:12px">✒ ${answeredCount} / ${state.lessons.length} written</span>
           </div>
@@ -2177,9 +2496,9 @@
       <section id="letter" class="section alt">
         <div class="container" style="max-width:1020px">
           <div class="reveal" style="text-align:center;margin-bottom:36px">
-            <span class="eyebrow centered">Chapter 04 — Letter to Someone Special</span>
-            <h2 class="section-title">A letter from my <span class="accent">heart</span>.</h2>
-            <p class="section-subtitle" style="margin:14px auto 0">Seal a note with photos and a voice memo — click the wax seal to open the envelope and let it unfold.</p>
+            <span class="eyebrow centered">${esc(tx('letterEyebrow'))}</span>
+            <h2 class="section-title">${esc(tx('letterTitle'))}</h2>
+            <p class="section-subtitle" style="margin:14px auto 0">${esc(tx('letterSubtitle'))}</p>
           </div>
           <div class="letter-pills" id="letter-pills"></div>
           <div class="envelope-stage" id="envelope-stage"></div>
@@ -2190,9 +2509,9 @@
       <section id="share" class="section">
         <div class="container">
           <div class="reveal" style="margin-bottom:36px">
-            <span class="eyebrow">Chapter 05 — Share & Export My 2026 Journey</span>
-            <h2 class="section-title">Share your <span class="accent">story</span>, not your editor.</h2>
-            <p class="section-subtitle">Export a real recap video, save a PDF keepsake, or publish a real HTTPS link once your site is deployed.</p>
+            <span class="eyebrow">${esc(tx('shareEyebrow'))}</span>
+            <h2 class="section-title">${esc(tx('shareTitle'))}</h2>
+            <p class="section-subtitle">${esc(tx('shareSubtitle'))}</p>
           </div>
           <div class="share-card reveal" id="share-card">
             <div>
@@ -2245,7 +2564,7 @@
                 ${state.heroCollage.slice(0, 3).map((h) => `<img src="${esc(h.src)}" alt="" />`).join('')}
               </div>
               <div>
-                <h4 class="serif" style="margin:0;font-size:1.3rem;font-weight:400">My journey of 2026</h4>
+                <h4 class="serif" style="margin:0;font-size:1.3rem;font-weight:400">${esc(tx('shareCardTitle'))}</h4>
                 <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-soft)">${totalMemories} memories · ${state.bestOf.reduce((a, c) => a + c.entries.length, 0)} highlights · ${state.letters.length} letter(s)</p>
               </div>
               ${viewMode === 'edit' ? `
@@ -2266,13 +2585,13 @@
         <canvas class="finale-canvas" id="main-finale-canvas"></canvas>
         ${viewMode === 'edit' ? `<input type="file" accept="image/*" class="hidden" id="finale-bg-input" /><button type="button" class="finale-bg-btn" data-finale-bg>📷 Change Background Photo</button>` : ''}
         <div class="finale-content">
-          <span class="finale-chip">✦ The Closing Page</span>
+          <span class="finale-chip">${esc(tx('finaleChip'))}</span>
           <div class="finale-stage" id="main-finale-stage"></div>
           <p class="finale-msg" id="main-finale-msg">${esc(state.finale.closingMessage)}</p>
           ${viewMode === 'edit' ? `<button type="button" style="font-size:12px;color:var(--sand)" data-edit-finale-msg>✎ Edit final message</button>` : ''}
           <div class="finale-actions">
-            <a href="#top" class="btn btn-lg btn-secondary">↑ Replay Journey</a>
-            <button type="button" class="btn btn-lg btn-cream" style="background:rgba(248,244,238,0.14);color:var(--cream);border-color:rgba(248,244,238,0.3)" data-replay-finale>↻ Replay Celebration</button>
+            <a href="#top" class="btn btn-lg btn-secondary">${esc(tx('finaleReplayBtn'))}</a>
+            <button type="button" class="btn btn-lg btn-cream" style="background:rgba(248,244,238,0.14);color:var(--cream);border-color:rgba(248,244,238,0.3)" data-replay-finale>${esc(tx('finaleCelebrationBtn'))}</button>
           </div>
           <div class="finale-phases">
             <button type="button" class="finale-phase-btn" data-fp="0">Goodbye</button>
@@ -2284,7 +2603,7 @@
 
       <footer class="site-footer">
         <div class="footer-inner">
-          <div><strong class="serif" style="color:var(--ink);font-size:1.05rem">re:<span class="text-terracotta">2026</span>.</strong> — Saved privately in your browser</div>
+          <div><strong class="serif" style="color:var(--ink);font-size:1.05rem">re:<span class="text-terracotta">2026</span>.</strong> — ${esc(tx('footerNote'))}</div>
           <div class="footer-links">
             <a href="#top">Back to top</a>
             <button type="button" data-open-viewer>View My Journey</button>
@@ -2296,6 +2615,7 @@
 
     // Bind navbar & global triggers
     app.querySelectorAll('[data-open-viewer]').forEach((b) => b.addEventListener('click', () => openViewer(null)));
+    app.querySelectorAll('[data-open-text-editor]').forEach((b) => b.addEventListener('click', () => openTextEditorModal('hero')));
     app.querySelector('[data-toggle-mode]').addEventListener('click', () => { viewMode = viewMode === 'edit' ? 'shared' : 'edit'; renderApp(); });
     app.querySelector('[data-mobile-toggle]').addEventListener('click', () => {
       mobileMenuOpen = !mobileMenuOpen;
@@ -2370,14 +2690,14 @@
       const acts = head.querySelector('.month-actions');
       if (viewMode === 'edit') {
         if (!m.skipped) {
-          const addM = document.createElement('button'); addM.type = 'button'; addM.className = 'btn btn-sm btn-primary'; addM.textContent = '＋ Add Memory';
+          const addM = document.createElement('button'); addM.type = 'button'; addM.className = 'btn btn-sm btn-primary'; addM.textContent = tx('monthsAddBtn');
           addM.addEventListener('click', () => openMemoryModal(m.index, null));
-          const addD = document.createElement('button'); addD.type = 'button'; addD.className = 'btn btn-sm btn-cream'; addD.textContent = 'Write My Monthly Diary ✍️';
+          const addD = document.createElement('button'); addD.type = 'button'; addD.className = 'btn btn-sm btn-cream'; addD.textContent = tx('monthsDiaryBtn');
           addD.addEventListener('click', () => openDiaryModal(m.index));
           acts.appendChild(addM); acts.appendChild(addD);
         }
         if (m.memories.length === 0 && !m.diary) {
-          const sk = document.createElement('button'); sk.type = 'button'; sk.className = 'btn btn-sm btn-secondary'; sk.textContent = m.skipped ? '↺ Restore' : '⏭ Skip Month';
+          const sk = document.createElement('button'); sk.type = 'button'; sk.className = 'btn btn-sm btn-secondary'; sk.textContent = m.skipped ? '↺ Restore' : `⏭ ${tx('monthsSkipBtn')}`;
           sk.addEventListener('click', () => { m.skipped = !m.skipped; schedulePersist(); renderApp(); });
           acts.appendChild(sk);
         }
@@ -2441,7 +2761,7 @@
         } else {
           const empty = document.createElement('div');
           empty.className = 'empty-month';
-          empty.innerHTML = `<h4>${m.name} is still waiting for its story</h4><p>Add a photo, short video, or voice note — or skip this month if it was simply quiet.</p>`;
+          empty.innerHTML = `<h4>${esc(m.name)} ${esc(tx('monthsEmptyTitleSuffix'))}</h4><p>${esc(tx('monthsEmptyDesc'))}</p>`;
           if (viewMode === 'edit') {
             const ea = document.createElement('div'); ea.className = 'empty-month-actions';
             const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '＋ Add First Memory';
@@ -2484,7 +2804,7 @@
       card.className = `best-card reveal ${isFeat ? 'feature' : ''}`;
       card.innerHTML = `
         <div class="best-media">
-          ${cover ? `<img src="${esc(cover)}" alt="${esc(lead ? lead.title : cat.label)}" />` : `<div class="best-placeholder"><span>✦</span><span>${viewMode === 'edit' ? 'Add a photo & note' : 'No entry yet'}</span></div>`}
+          ${cover ? `<img src="${esc(cover)}" alt="${esc(lead ? lead.title : cat.label)}" />` : `<div class="best-placeholder"><span>✦</span><span>${viewMode === 'edit' ? esc(tx('bestEmptyLabel')) : 'No entry yet'}</span></div>`}
           <span class="best-tag">${String(idx + 1).padStart(2, '0')} · ${cat.entries.length} ${cat.entries.length === 1 ? 'entry' : 'entries'}</span>
           ${viewMode === 'edit' ? `<button type="button" class="best-add" title="Add to ${esc(cat.label)}">＋</button>` : ''}
         </div>
@@ -2502,7 +2822,7 @@
     // Lessons Digital Journal
     const jSpread = document.getElementById('journal-spread');
     const jIdx = document.createElement('div'); jIdx.className = 'journal-index';
-    jIdx.innerHTML = `<div class="journal-index-label">Journal Prompts</div>`;
+    jIdx.innerHTML = `<div class="journal-index-label">${esc(tx('lessonsIndexLabel'))}</div>`;
     state.lessons.forEach((l, i) => {
       const filled = l.answer.trim().length > 0;
       const b = document.createElement('button');
@@ -2522,12 +2842,12 @@
         <h3>${esc(activeLesson.prompt)}</h3>
         <p class="journal-hint">${esc(activeLesson.hint)}</p>
         ${viewMode === 'edit'
-          ? `<textarea class="journal-textarea" id="lesson-ta" placeholder="Take a quiet breath and write whatever comes to mind...">${esc(activeLesson.answer)}</textarea>`
+          ? `<textarea class="journal-textarea" id="lesson-ta" placeholder="${esc(tx('lessonsPlaceholder'))}">${esc(activeLesson.answer)}</textarea>`
           : `<div class="journal-textarea" style="white-space:pre-wrap">${activeLesson.answer.trim() ? esc(activeLesson.answer) : '<span style="color:var(--ink-faint);font-style:italic">Left quietly blank for now.</span>'}</div>`}
       </div>
       <div class="journal-nav">
-        <button type="button" class="btn btn-sm btn-cream" ${activeLessonIdx === 0 ? 'disabled' : ''} data-lp="prev">← Previous prompt</button>
-        <button type="button" class="btn btn-sm btn-secondary" style="color:var(--terracotta)" ${activeLessonIdx === state.lessons.length - 1 ? 'disabled' : ''} data-lp="next">Next prompt →</button>
+        <button type="button" class="btn btn-sm btn-cream" ${activeLessonIdx === 0 ? 'disabled' : ''} data-lp="prev">${esc(tx('lessonsPrevBtn'))}</button>
+        <button type="button" class="btn btn-sm btn-secondary" style="color:var(--terracotta)" ${activeLessonIdx === state.lessons.length - 1 ? 'disabled' : ''} data-lp="next">${esc(tx('lessonsNextBtn'))}</button>
       </div>
     `;
     const ta = jPage.querySelector('#lesson-ta');
@@ -2561,7 +2881,7 @@
       lPills.appendChild(b);
     });
     if (viewMode === 'edit') {
-      const nw = document.createElement('button'); nw.type = 'button'; nw.className = 'btn btn-sm btn-primary'; nw.textContent = '＋ Write New Letter';
+      const nw = document.createElement('button'); nw.type = 'button'; nw.className = 'btn btn-sm btn-primary'; nw.textContent = tx('letterNewBtn');
       nw.addEventListener('click', () => openLetterModal(null));
       lPills.appendChild(nw);
     }
@@ -2580,7 +2900,7 @@
             <div class="envelope-label">
               <small>For ${esc(activeLetter.recipientType)}</small>
               <strong>${esc(activeLetter.recipientName)}</strong>
-              <span class="hint">Click seal to open letter</span>
+              <span class="hint">${esc(tx('letterSealHint'))}</span>
             </div>
           </div>`;
         stage.querySelector('[data-open-env]').addEventListener('click', () => { envelopeOpen = true; renderApp(); });
@@ -2678,11 +2998,12 @@
 
     const newShareBtn = app.querySelector('[data-new-share-id]');
     if (newShareBtn) newShareBtn.addEventListener('click', () => {
-      if (confirm('Start a brand-new shareable URL? Your previous link will stay saved online untouched, and clicking Generate Link will create a new unique ID.')) {
+      if (confirm('Start a brand-new recap URL? Your previous published link stays saved online untouched, and custom website text resets to defaults for this new recap.')) {
         state.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
+        state.siteText = { ...DEFAULT_SITE_TEXT };
         schedulePersist();
         renderApp();
-        toast('Ready to generate a brand-new unique recap URL');
+        toast('Ready to create a new recap with default text and a unique URL');
       }
     });
 
@@ -2742,9 +3063,9 @@
     const fStage = document.getElementById('main-finale-stage');
     function renderFinalePhase(p) {
       finalePhase = p;
-      if (p === 0) fStage.innerHTML = `<h2 class="finale-heading">Goodbye, <span class="sand">2026</span>.</h2>`;
-      else if (p === 1) fStage.innerHTML = `<h2 class="finale-heading mid">Thank you for every little moment.</h2>`;
-      else fStage.innerHTML = `<p class="finale-pre">Goodbye, 2026 — thank you for every little moment.</p><h2 class="finale-heading">Hello, <span class="sand">2027</span>!</h2>`;
+      if (p === 0) fStage.innerHTML = `<h2 class="finale-heading">${esc(tx('finaleGoodbye'))}</h2>`;
+      else if (p === 1) fStage.innerHTML = `<h2 class="finale-heading mid">${esc(tx('finaleGratitude'))}</h2>`;
+      else fStage.innerHTML = `<p class="finale-pre">${esc(tx('finalePre'))}</p><h2 class="finale-heading">${esc(tx('finaleHello'))}</h2>`;
       app.querySelectorAll('[data-fp]').forEach((b) => b.classList.toggle('active', Number(b.dataset.fp) === p));
     }
     renderFinalePhase(finalePhase);
