@@ -2204,19 +2204,12 @@
                 </div>
               </div>
 
-              ${viewMode === 'edit' ? (
-                !shareStatus.canShareLink ? `
-                  <div class="share-status-banner">
-                    <strong>${esc(shareStatus.message)}</strong>
-                    <span>${esc(shareStatus.detail)}</span>
-                  </div>
-                ` : `
-                  <div class="share-status-banner ready">
-                    <strong>${state.share.visibility === 'private' ? 'Private mode is enabled' : esc(shareStatus.message)}</strong>
-                    <span>${state.share.visibility === 'private' ? 'Switch to Public to publish your recap and create a shareable URL.' : esc(shareStatus.detail)}</span>
-                  </div>
-                `
-              ) : ''}
+              ${viewMode === 'edit' && !shareStatus.canShareLink ? `
+                <div class="share-status-banner">
+                  <strong>${esc(shareStatus.message)}</strong>
+                  <span>${esc(shareStatus.detail)}</span>
+                </div>
+              ` : ''}
 
               <div class="share-link-box">
                 <input type="text" class="share-link-input" id="share-url-input" readonly value="${hasRealShareUrl ? esc(state.share.url) : ''}" placeholder="${shareStatus.canShareLink ? 'Click Generate Link to create your unique URL' : esc(shareStatus.message)}" />
@@ -2538,12 +2531,20 @@
       </div>
     `;
     const ta = jPage.querySelector('#lesson-ta');
-    if (ta) ta.addEventListener('input', (e) => {
-      activeLesson.answer = e.target.value;
-      const ind = document.getElementById('lesson-saved-ind');
-      if (ind) ind.textContent = e.target.value.trim() ? '✓ Saved' : '';
-      schedulePersist();
-    });
+    if (ta) {
+      const autoGrow = () => {
+        ta.style.height = 'auto';
+        ta.style.height = `${Math.max(224, ta.scrollHeight)}px`;
+      };
+      autoGrow();
+      ta.addEventListener('input', (e) => {
+        activeLesson.answer = e.target.value;
+        autoGrow();
+        const ind = document.getElementById('lesson-saved-ind');
+        if (ind) ind.textContent = e.target.value.trim() ? '✓ Saved' : '';
+        schedulePersist();
+      });
+    }
     const lpPrev = jPage.querySelector('[data-lp="prev"]');
     if (lpPrev) lpPrev.addEventListener('click', () => { if (activeLessonIdx > 0) { activeLessonId = state.lessons[activeLessonIdx - 1].id; renderApp(); } });
     const lpNext = jPage.querySelector('[data-lp="next"]');

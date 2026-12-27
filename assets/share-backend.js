@@ -90,8 +90,8 @@
     return {
       code: 'ready',
       canShareLink: true,
-      message: 'Connected to Supabase cloud sharing.',
-      detail: 'Public recaps save your story and uploaded media permanently to Supabase so the link works across any device and browser.',
+      message: 'Cloud sharing ready.',
+      detail: '',
     };
   }
 

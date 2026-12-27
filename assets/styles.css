@@ -1419,17 +1419,20 @@ a {
   border: 1px solid var(--border);
   background: var(--paper);
   box-shadow: var(--shadow-editorial);
-  overflow: hidden;
   display: grid;
   grid-template-columns: 0.85fr 1.15fr;
+  width: 100%;
+  max-width: 100%;
 }
 .journal-index {
   background: rgba(248, 244, 238, 0.78);
   border-right: 1px solid var(--border);
+  border-radius: 31px 0 0 31px;
   padding: 26px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 .journal-index-label {
   font-family: var(--font-mono);
@@ -1441,6 +1444,7 @@ a {
 }
 .prompt-btn {
   width: 100%;
+  min-width: 0;
   text-align: left;
   padding: 13px 15px;
   border-radius: 16px;
@@ -1449,6 +1453,10 @@ a {
   align-items: flex-start;
   gap: 12px;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.prompt-btn > div {
+  flex: 1;
+  min-width: 0;
 }
 .prompt-btn:hover { background: rgba(237, 228, 217, 0.55); }
 .prompt-btn.active {
@@ -1477,18 +1485,20 @@ a {
   font-family: var(--font-serif);
   font-size: 15.5px;
   font-weight: 400;
+  line-height: 1.38;
   color: var(--ink-soft);
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .prompt-btn.active strong { color: var(--ink); font-weight: 500; }
 .prompt-btn small {
   display: block;
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.48;
   color: var(--ink-faint);
-  margin-top: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 280px;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .journal-page {
@@ -1496,40 +1506,54 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
+  width: 100%;
+}
+.journal-page > div {
+  min-width: 0;
 }
 .journal-page-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding-bottom: 18px;
   border-bottom: 1px solid rgba(226, 214, 200, 0.72);
 }
 .journal-page h3 {
   margin: 22px 0 8px;
   font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
   font-weight: 400;
+  line-height: 1.28;
+  overflow-wrap: break-word;
 }
-.journal-hint { margin: 0 0 22px; font-size: 14px; font-style: italic; color: var(--ink-faint); }
+.journal-hint { margin: 0 0 22px; font-size: 14px; font-style: italic; color: var(--ink-faint); line-height: 1.5; }
 .journal-textarea {
   width: 100%;
-  min-height: 256px;
+  min-height: 224px;
+  height: auto;
   border: none;
   outline: none;
-  resize: none;
+  resize: vertical;
+  overflow: hidden;
   background: transparent;
   background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(226, 214, 200, 0.58) 31px, rgba(226, 214, 200, 0.58) 32px);
   background-position: 0 10px;
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: clamp(15.5px, 1.6vw, 17px);
   line-height: 32px;
   color: var(--ink);
   padding-top: 4px;
+  overflow-wrap: break-word;
 }
 .journal-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding-top: 20px;
   margin-top: 20px;
   border-top: 1px solid rgba(226, 214, 200, 0.72);
@@ -1947,6 +1971,7 @@ a {
 .finale {
   position: relative;
   min-height: 92vh;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1954,6 +1979,7 @@ a {
   background: var(--ink);
   color: var(--cream);
   padding: 108px 24px 96px;
+  box-sizing: border-box;
 }
 .finale-bg {
   position: absolute;
@@ -1991,6 +2017,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  max-width: calc(100% - 36px);
   transition: background-color 0.2s ease;
 }
 .finale-bg-btn:hover { background: rgba(248, 244, 238, 0.28); }
@@ -1998,13 +2025,16 @@ a {
 .finale-content {
   position: relative;
   z-index: 10;
+  width: 100%;
   max-width: 900px;
+  min-width: 0;
   margin: 0 auto;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 22px;
+  padding: 0 4px;
 }
 .finale-chip {
   display: inline-flex;
@@ -2019,9 +2049,13 @@ a {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--sand);
+  max-width: 100%;
+  text-align: center;
 }
 .finale-stage {
-  min-height: 190px;
+  width: 100%;
+  min-width: 0;
+  min-height: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2029,30 +2063,35 @@ a {
 }
 .finale-heading {
   margin: 0;
+  max-width: 100%;
   font-family: var(--font-serif);
   font-weight: 300;
-  font-size: clamp(2.8rem, 7vw, 6.2rem);
-  line-height: 1.03;
+  font-size: clamp(2.1rem, 7vw, 6.2rem);
+  line-height: 1.08;
   letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+  word-break: break-word;
   animation: finaleIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.finale-heading.mid { font-style: italic; font-size: clamp(2.1rem, 4.8vw, 4.1rem); }
+.finale-heading.mid { font-style: italic; font-size: clamp(1.55rem, 4.8vw, 4.1rem); line-height: 1.18; }
 .finale-heading .sand { color: var(--sand); font-style: italic; }
-.finale-pre { margin: 0 0 10px; font-family: var(--font-serif); font-style: italic; font-size: 1.15rem; color: rgba(230, 199, 175, 0.92); }
+.finale-pre { margin: 0 0 10px; max-width: 100%; font-family: var(--font-serif); font-style: italic; font-size: clamp(0.95rem, 2.2vw, 1.15rem); line-height: 1.45; color: rgba(230, 199, 175, 0.92); overflow-wrap: break-word; }
 @keyframes finaleIn {
   from { opacity: 0; transform: translateY(24px) scale(0.96); filter: blur(4px); }
   to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 .finale-msg {
+  width: 100%;
   max-width: 580px;
   margin: 0;
-  font-size: 1.08rem;
+  font-size: clamp(0.96rem, 2vw, 1.08rem);
   font-weight: 300;
   color: rgba(248, 244, 238, 0.86);
   line-height: 1.65;
+  overflow-wrap: break-word;
 }
-.finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.finale-phases { display: flex; gap: 8px; }
+.finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; max-width: 540px; }
+.finale-phases { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
 .finale-phase-btn {
   padding: 5px 12px;
   border-radius: 999px;
@@ -2689,8 +2728,8 @@ html, body {
 @media (max-width: 1080px) {
   .hero-grid { grid-template-columns: 1fr; gap: 40px; }
   .best-grid { grid-template-columns: repeat(2, 1fr); }
-  .journal-spread { grid-template-columns: 1fr; }
-  .journal-index { border-right: none; border-bottom: 1px solid var(--border); }
+  .journal-spread { grid-template-columns: 1fr; border-radius: 24px; }
+  .journal-index { border-right: none; border-bottom: 1px solid var(--border); border-radius: 23px 23px 0 0; padding: 20px 14px; }
   .share-card { grid-template-columns: 1fr; padding: 30px 26px; gap: 28px; }
   .viewer-best-grid { grid-template-columns: repeat(2, 1fr); }
   .site-footer { padding-right: 24px; padding-bottom: 96px; }
@@ -2731,9 +2770,12 @@ html, body {
   .media-grid.count-2, .media-grid.count-many { grid-template-columns: 1fr; }
   .share-platform-grid { grid-template-columns: 1fr; }
   .cap-grid { grid-template-columns: 1fr; }
-  .finale { padding: 92px 18px 80px; min-height: 86svh; }
-  .finale-bg-btn { top: 72px; right: 14px; font-size: 11px; padding: 7px 12px; }
-  .finale-stage { min-height: 150px; }
+  .finale { padding: 128px 18px 84px; min-height: 82svh; }
+  .finale-bg-btn { top: 72px; right: 50%; transform: translateX(50%); font-size: 11px; padding: 7px 14px; white-space: nowrap; }
+  .finale-stage { min-height: 128px; }
+  .finale-actions .btn { white-space: normal; text-align: center; }
+  .journal-page { padding: 22px 16px; }
+  .journal-nav .btn { flex: 1 1 auto; white-space: normal; text-align: center; }
   .modal-backdrop { padding: 10px; align-items: flex-end; }
   .modal-card { max-height: 92svh; border-radius: 22px; }
   .modal-head { padding: 16px 18px 12px; }
@@ -2792,9 +2834,11 @@ html, body {
   .rec-live-bar { flex-direction: column; align-items: flex-start; }
   .rec-preview-actions { flex-direction: column; align-items: stretch; }
   .video-option-row { flex-direction: column; align-items: flex-start; }
-  .finale-heading { font-size: clamp(2.2rem, 11vw, 3.4rem); }
-  .finale-heading.mid { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+  .finale-heading { font-size: clamp(2rem, 10.5vw, 3.2rem); }
+  .finale-heading.mid { font-size: clamp(1.45rem, 6.8vw, 2.3rem); }
   .finale-actions .btn { width: 100%; }
+  .btn { white-space: normal; }
+  .journal-textarea { min-height: 192px; }
 }
 
 @media (max-width: 390px) {
