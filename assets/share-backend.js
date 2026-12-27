@@ -1,31 +1,24 @@
 /**
- * re:2026 — Real Share Link & Cloud Backend Adapter
+ * re:2026 — Supabase Cloud Backend & Storage Client (Zero Build / GitHub Pages Ready)
  *
- * IMPORTANT:
- *  - Never generates fake `file:///?view=...#story=...` links.
- *  - Never shows a success state unless a real HTTPS share link was created by the backend.
- *  - When you deploy re:2026 to your own HTTPS domain, configure `window.RE2026_CONFIG`
- *    (or edit DEFAULT_CONFIG below) to connect your backend (Supabase, Firebase, Cloudflare Workers,
- *    or custom REST API).
+ * Uses Supabase PostgREST + Storage REST APIs directly with fetch().
+ * Reads configuration from `assets/supabase-config.js` (`window.RE2026_SUPABASE`).
  *
- * Expected Backend Contract:
- *  - POST {apiEndpoint}
- *      Body: { id, visibility: 'public', snapshot }
- *      Returns JSON: { id, url } (if `url` is omitted, we construct `{publicBaseUrl}?view={id}`)
- *  - GET  {apiEndpoint}/{id}
- *      Returns JSON: { snapshot } (or snapshot directly)
+ * Security:
+ *  - Uses ONLY the publishable / anon key in the browser (never service_role!).
+ *  - Direct table SELECT only returns `visibility = 'public'` rows via RLS.
+ *  - Writes/visibility toggles/deletes go through SHA-256 owner-token-verified RPCs.
+ *  - Uploaded photos, videos, voice notes & audio files are uploaded as real Blobs
+ *    to Supabase Storage (`recap-media` bucket) — temporary `blob:` URLs are NEVER saved.
  */
 (function () {
-  const DEFAULT_CONFIG = {
-    // e.g. 'https://api.yourdomain.com/re2026/shares'
-    apiEndpoint: '',
-    // Optional API key / Bearer token
-    apiKey: '',
-    // Optional deployed base URL (defaults to current HTTPS origin + pathname)
-    publicBaseUrl: '',
+  const rawCfg = window.RE2026_SUPABASE || {};
+  const config = {
+    url: String(rawCfg.url || '').trim().replace(/\/+$/, ''),
+    anonKey: String(rawCfg.anonKey || '').trim(),
+    storageBucket: String(rawCfg.storageBucket || 'recap-media').trim(),
+    publicBaseUrl: String(rawCfg.publicBaseUrl || '').trim(),
   };
-
-  const config = Object.assign({}, DEFAULT_CONFIG, window.RE2026_CONFIG || {});
 
   function isLocalFile() {
     return window.location.protocol === 'file:';
@@ -35,24 +28,39 @@
     return window.location.protocol === 'https:';
   }
 
-  function isBackendConfigured() {
-    return Boolean(config.apiEndpoint && /^https:\/\//i.test(config.apiEndpoint));
+  function looksLikeServiceRoleKey(key) {
+    if (!key) return false;
+    if (/^sb_secret_/i.test(key)) return true;
+    // Detect JWT payload role = "service_role"
+    const parts = key.split('.');
+    if (parts.length === 3) {
+      try {
+        const padded = parts[1].replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((parts[1].length + 3) % 4);
+        const payload = JSON.parse(atob(padded));
+        if (payload && payload.role === 'service_role') return true;
+      } catch (_) {}
+    }
+    return false;
   }
 
-  /**
-   * Returns honest sharing environment readiness:
-   *  - 'local-file'       -> opened directly from disk (file://)
-   *  - 'needs-https'      -> served over http:// (not HTTPS)
-   *  - 'needs-backend'    -> deployed on HTTPS, waiting for backend config
-   *  - 'ready'            -> HTTPS + backend connected, real share links available
-   */
+  function isPlaceholder(val) {
+    return !val || /YOUR_PROJECT|your-project-ref|YOUR_ANON|paste-here/i.test(val);
+  }
+
+  function isBackendConfigured() {
+    if (isPlaceholder(config.url) || isPlaceholder(config.anonKey)) return false;
+    if (!/^https:\/\//i.test(config.url)) return false;
+    if (looksLikeServiceRoleKey(config.anonKey)) return false;
+    return true;
+  }
+
   function getShareStatus() {
     if (isLocalFile()) {
       return {
         code: 'local-file',
         canShareLink: false,
         message: 'Publish your website to generate a shareable link.',
-        detail: 'Local file paths (file:///) cannot be opened by other devices. Deploy these static files to an HTTPS domain and connect a backend to create real shareable URLs.',
+        detail: 'Local file paths (file:///) cannot be opened on other devices. Deploy to GitHub Pages (HTTPS) and configure assets/supabase-config.js to publish real shareable links.',
       };
     }
     if (!isHttpsDeployed()) {
@@ -60,22 +68,30 @@
         code: 'needs-https',
         canShareLink: false,
         message: 'Publish your website to generate a shareable link.',
-        detail: 'Cross-device sharing requires an HTTPS domain and a configured cloud backend.',
+        detail: 'Cross-device sharing requires an HTTPS domain (such as GitHub Pages) and a configured Supabase project.',
+      };
+    }
+    if (looksLikeServiceRoleKey(config.anonKey)) {
+      return {
+        code: 'unsafe-key',
+        canShareLink: false,
+        message: 'Security error: service_role/secret key detected.',
+        detail: 'Never use a service_role or secret key in frontend JavaScript. Replace it with your Supabase publishable/anon key in assets/supabase-config.js.',
       };
     }
     if (!isBackendConfigured()) {
       return {
         code: 'needs-backend',
         canShareLink: false,
-        message: 'Connect a cloud backend to generate a shareable link.',
-        detail: 'Your site is live on HTTPS. Set apiEndpoint in assets/share-backend.js to save recaps to cloud storage and generate links that work across devices.',
+        message: 'Connect Supabase to generate a shareable link.',
+        detail: 'Open assets/supabase-config.js and paste your Supabase Project URL and Publishable/anon key, then run supabase/schema.sql in your Supabase SQL Editor.',
       };
     }
     return {
       code: 'ready',
       canShareLink: true,
-      message: 'Ready to publish your unique recap link.',
-      detail: 'Links are saved to your configured cloud backend and open directly in Full-Screen Viewer Mode on any device.',
+      message: 'Connected to Supabase cloud sharing.',
+      detail: 'Public recaps save your story and uploaded media permanently to Supabase so the link works across any device and browser.',
     };
   }
 
@@ -86,38 +102,172 @@
     return window.location.origin + window.location.pathname;
   }
 
+  function toAbsoluteAssetUrl(src) {
+    if (!src) return '';
+    if (/^https?:\/\//i.test(src)) return src;
+    if (src.startsWith('blob:') || src.startsWith('data:')) return '';
+    try {
+      return new URL(src, getDeployedBaseUrl()).href;
+    } catch (_) {
+      return src;
+    }
+  }
+
   function generateStoryId() {
     if (window.crypto && crypto.randomUUID) {
-      return 're26-' + crypto.randomUUID().slice(0, 8);
+      return 're26-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
     }
-    return 're26-' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+    return 're26-' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function generateOwnerToken() {
+    if (window.crypto && crypto.getRandomValues) {
+      const bytes = new Uint8Array(24);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return (
+      Math.random().toString(36).slice(2) +
+      Math.random().toString(36).slice(2) +
+      Date.now().toString(36)
+    ).slice(0, 48);
+  }
+
+  function supabaseHeaders(extra) {
+    return Object.assign(
+      {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${config.anonKey}`,
+      },
+      extra || {}
+    );
+  }
+
+  function inferExtension(blob, fallbackType) {
+    const mime = (blob && blob.type) || fallbackType || '';
+    const map = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+      'image/heic': 'heic',
+      'image/heif': 'heif',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+      'audio/mpeg': 'mp3',
+      'audio/mp3': 'mp3',
+      'audio/wav': 'wav',
+      'audio/ogg': 'ogg',
+      'audio/webm': 'webm',
+      'audio/mp4': 'm4a',
+      'audio/x-m4a': 'm4a',
+      'audio/aac': 'aac',
+    };
+    const base = mime.split(';')[0].trim().toLowerCase();
+    return map[base] || 'bin';
+  }
+
+  function encodeStoragePath(path) {
+    return path.split('/').map(encodeURIComponent).join('/');
   }
 
   /**
-   * Builds a clean read-only snapshot for cloud publishing.
-   * Excludes private diary entries and ephemeral blob: URLs (backend/cloud storage
-   * should upload attached Blobs to persistent HTTPS URLs before saving if media is included).
+   * Uploads a single real Blob to Supabase Storage and returns its permanent public HTTPS URL.
    */
-  function buildPublicSnapshot(state, options) {
-    const opts = options || {};
-    const keepLocalUrls = Boolean(opts.keepLocalUrls);
-    const filterSrc = (src) => {
-      if (!src) return '';
-      if (!keepLocalUrls && (src.startsWith('blob:') || src.startsWith('data:'))) return '';
-      return src;
-    };
+  async function uploadMediaBlob(blob, recapId, mediaId, fallbackMime) {
+    const ext = inferExtension(blob, fallbackMime);
+    const safeId = String(mediaId || 'file').replace(/[^a-zA-Z0-9_-]/g, '');
+    const storagePath = `${recapId}/${safeId}.${ext}`;
+    const contentType = ((blob && blob.type) || fallbackMime || 'application/octet-stream').split(';')[0].trim();
+
+    const uploadUrl = `${config.url}/storage/v1/object/${encodeURIComponent(config.storageBucket)}/${encodeStoragePath(storagePath)}`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: supabaseHeaders({
+        'Content-Type': contentType,
+        'x-upsert': 'true',
+      }),
+      body: blob,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Storage upload failed (HTTP ${res.status})${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
+
+    return `${config.url}/storage/v1/object/public/${encodeURIComponent(config.storageBucket)}/${encodeStoragePath(storagePath)}`;
+  }
+
+  /**
+   * Collects every unique local Blob referenced via `mediaId`, uploads it once to Supabase Storage,
+   * and returns a clean JSON snapshot with ZERO `blob:` URLs.
+   */
+  async function buildCloudSnapshot(state, recapId, getBlobFn, onProgress) {
+    // Collect unique { mediaId, fallbackMime } references
+    const queue = [];
+    const seen = new Set();
+    function enqueue(mediaId, fallbackMime) {
+      if (!mediaId || seen.has(mediaId)) return;
+      seen.add(mediaId);
+      queue.push({ mediaId, fallbackMime: fallbackMime || '' });
+    }
+
+    (state.heroCollage || []).forEach((h) => enqueue(h.mediaId, 'image/jpeg'));
+    (state.months || []).filter((m) => !m.skipped).forEach((m) => {
+      (m.memories || []).forEach((mem) => {
+        (mem.media || []).forEach((x) => enqueue(x.mediaId, x.type === 'video' ? 'video/mp4' : 'image/jpeg'));
+        (mem.voiceNotes || []).forEach((v) => enqueue(v.mediaId, 'audio/webm'));
+      });
+    });
+    (state.bestOf || []).forEach((c) => (c.entries || []).forEach((e) => enqueue(e.mediaId, 'image/jpeg')));
+    (state.letters || []).forEach((l) => {
+      (l.photos || []).forEach((p) => enqueue(p.mediaId, 'image/jpeg'));
+      (l.voiceNotes || []).forEach((v) => enqueue(v.mediaId, 'audio/webm'));
+    });
+    if (state.finale && state.finale.backgroundMediaId) {
+      enqueue(state.finale.backgroundMediaId, 'image/jpeg');
+    }
+    (state.tracks || []).forEach((t) => {
+      if (!t.isAmbient && t.mediaId) enqueue(t.mediaId, 'audio/mpeg');
+    });
+
+    // Upload blobs one by one with live progress
+    const uploadedMap = new Map();
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
+      if (onProgress) {
+        onProgress(`Uploading media ${i + 1} of ${queue.length}…`);
+      }
+      if (typeof getBlobFn === 'function') {
+        const blob = await getBlobFn(item.mediaId);
+        if (blob) {
+          const publicUrl = await uploadMediaBlob(blob, recapId, item.mediaId, item.fallbackMime);
+          uploadedMap.set(item.mediaId, publicUrl);
+        }
+      }
+    }
+
+    function resolveCloudUrl(src, mediaId) {
+      if (mediaId && uploadedMap.has(mediaId)) return uploadedMap.get(mediaId);
+      if (src && /^https?:\/\//i.test(src)) return src;
+      if (src && !src.startsWith('blob:') && !src.startsWith('data:')) {
+        return toAbsoluteAssetUrl(src);
+      }
+      return '';
+    }
 
     return {
-      v: 2,
-      id: (state.share && state.share.id) || generateStoryId(),
+      v: 3,
+      id: recapId,
       ownerName: state.ownerName || 'My Story',
-      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       heroCollage: (state.heroCollage || []).slice(0, 4).map((h) => ({
         id: h.id,
-        src: filterSrc(h.src),
-        caption: h.caption,
-        monthTag: h.monthTag,
-      })),
+        src: resolveCloudUrl(h.src, h.mediaId),
+        caption: h.caption || '',
+        monthTag: h.monthTag || '2026',
+      })).filter((h) => h.src),
       months: (state.months || [])
         .filter((m) => !m.skipped)
         .map((m) => ({
@@ -128,19 +278,19 @@
           prompt: m.prompt,
           memories: (m.memories || []).map((mem) => ({
             id: mem.id,
-            title: mem.title,
-            description: mem.description,
+            title: mem.title || '',
+            description: mem.description || '',
             date: mem.date || '',
             media: (mem.media || [])
-              .filter((x) => filterSrc(x.src))
-              .map((x) => ({ type: x.type, src: filterSrc(x.src), caption: x.caption })),
+              .map((x) => ({ type: x.type || 'image', src: resolveCloudUrl(x.src, x.mediaId), caption: x.caption || '' }))
+              .filter((x) => x.src),
             voiceNotes: (mem.voiceNotes || [])
-              .filter((x) => filterSrc(x.src))
-              .map((x) => ({ id: x.id, name: x.name, src: filterSrc(x.src), duration: x.duration || 0 })),
+              .map((v) => ({ id: v.id, name: v.name || 'Voice Note', src: resolveCloudUrl(v.src, v.mediaId), duration: v.duration || 0 }))
+              .filter((v) => v.src),
           })),
           diary:
             m.diary && m.diary.visibility === 'shared'
-              ? { title: m.diary.title, contentHtml: m.diary.contentHtml, visibility: 'shared' }
+              ? { title: m.diary.title || '', contentHtml: m.diary.contentHtml || '', visibility: 'shared' }
               : undefined,
         })),
       bestOf: (state.bestOf || [])
@@ -151,9 +301,9 @@
           subtitle: c.subtitle,
           entries: c.entries.map((e) => ({
             id: e.id,
-            title: e.title,
-            description: e.description,
-            image: filterSrc(e.image),
+            title: e.title || '',
+            description: e.description || '',
+            image: resolveCloudUrl(e.image, e.mediaId),
           })),
         })),
       lessons: (state.lessons || []).filter((l) => l.answer && l.answer.trim()),
@@ -161,29 +311,77 @@
         id: l.id,
         recipientType: l.recipientType,
         recipientName: l.recipientName,
-        title: l.title,
-        bodyHtml: l.bodyHtml,
+        title: l.title || '',
+        bodyHtml: l.bodyHtml || '',
         photos: (l.photos || [])
-          .filter((p) => filterSrc(p.src))
-          .map((p) => ({ src: filterSrc(p.src), caption: p.caption })),
+          .map((p) => ({ src: resolveCloudUrl(p.src, p.mediaId), caption: p.caption || '' }))
+          .filter((p) => p.src),
         voiceNotes: (l.voiceNotes || [])
-          .filter((v) => filterSrc(v.src))
-          .map((v) => ({ id: v.id, name: v.name, src: filterSrc(v.src), duration: v.duration || 0 })),
+          .map((v) => ({ id: v.id, name: v.name || 'Voice Note', src: resolveCloudUrl(v.src, v.mediaId), duration: v.duration || 0 }))
+          .filter((v) => v.src),
       })),
       finale: {
-        backgroundImage: filterSrc(state.finale && state.finale.backgroundImage),
+        backgroundImage: resolveCloudUrl(state.finale && state.finale.backgroundImage, state.finale && state.finale.backgroundMediaId) || toAbsoluteAssetUrl('images/finale-horizon.jpg'),
         closingMessage: (state.finale && state.finale.closingMessage) || '',
       },
+      tracks: (state.tracks || []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        isAmbient: Boolean(t.isAmbient),
+        duration: t.duration || 240,
+        coverImage: toAbsoluteAssetUrl(t.coverImage || 'images/vinyl-mood.jpg'),
+        src: t.isAmbient ? '' : resolveCloudUrl(t.src, t.mediaId),
+      })).filter((t) => t.isAmbient || t.src),
+      activeTrackId: state.activeTrackId || 'ambient-1',
     };
   }
 
   /**
-   * Creates a REAL share link via the configured HTTPS cloud backend.
-   * Throws an explicit error if local/unconfigured/offline — never fakes a link!
+   * Local-only preview snapshot (keeps local blob: URLs so Viewer Mode shows everything locally).
    */
-  async function createShareLink(state, visibility) {
+  function buildPublicSnapshot(state, options) {
+    const opts = options || {};
+    const keepLocalUrls = Boolean(opts.keepLocalUrls);
+    const filterSrc = (src) => {
+      if (!src) return '';
+      if (!keepLocalUrls && (src.startsWith('blob:') || src.startsWith('data:'))) return '';
+      return src;
+    };
+    return {
+      v: 3,
+      id: (state.share && state.share.id) || generateStoryId(),
+      ownerName: state.ownerName || 'My Story',
+      heroCollage: (state.heroCollage || []).slice(0, 4).map((h) => ({ id: h.id, src: filterSrc(h.src), caption: h.caption, monthTag: h.monthTag })),
+      months: (state.months || []).filter((m) => !m.skipped).map((m) => ({
+        index: m.index, name: m.name, shortName: m.shortName, season: m.season, prompt: m.prompt,
+        memories: (m.memories || []).map((mem) => ({
+          id: mem.id, title: mem.title, description: mem.description, date: mem.date || '',
+          media: (mem.media || []).filter((x) => filterSrc(x.src)).map((x) => ({ type: x.type, src: filterSrc(x.src), caption: x.caption })),
+          voiceNotes: (mem.voiceNotes || []).filter((x) => filterSrc(x.src)).map((x) => ({ id: x.id, name: x.name, src: filterSrc(x.src), duration: x.duration || 0 })),
+        })),
+        diary: m.diary && m.diary.visibility === 'shared' ? { title: m.diary.title, contentHtml: m.diary.contentHtml, visibility: 'shared' } : undefined,
+      })),
+      bestOf: (state.bestOf || []).filter((c) => (c.entries || []).length > 0).map((c) => ({
+        id: c.id, label: c.label, subtitle: c.subtitle,
+        entries: c.entries.map((e) => ({ id: e.id, title: e.title, description: e.description, image: filterSrc(e.image) })),
+      })),
+      lessons: (state.lessons || []).filter((l) => l.answer && l.answer.trim()),
+      letters: (state.letters || []).map((l) => ({
+        id: l.id, recipientType: l.recipientType, recipientName: l.recipientName, title: l.title, bodyHtml: l.bodyHtml,
+        photos: (l.photos || []).filter((p) => filterSrc(p.src)).map((p) => ({ src: filterSrc(p.src), caption: p.caption })),
+        voiceNotes: (l.voiceNotes || []).filter((v) => filterSrc(v.src)).map((v) => ({ id: v.id, name: v.name, src: filterSrc(v.src), duration: v.duration || 0 })),
+      })),
+      finale: { backgroundImage: filterSrc(state.finale && state.finale.backgroundImage), closingMessage: (state.finale && state.finale.closingMessage) || '' },
+    };
+  }
+
+  /**
+   * Publishes or updates the recap in Supabase (uploads all media blobs first, then upserts row).
+   */
+  async function createShareLink(state, visibility, getBlobFn, onProgress) {
     if (visibility === 'private') {
-      throw new Error('Switch sharing visibility to Public before creating a shareable link.');
+      throw new Error('Switch visibility to Public to generate a shareable link.');
     }
 
     const status = getShareStatus();
@@ -191,41 +389,74 @@
       throw new Error(status.message);
     }
 
-    const storyId = (state.share && state.share.id) || generateStoryId();
-    const snapshot = buildPublicSnapshot(Object.assign({}, state, { share: { id: storyId } }), {
-      keepLocalUrls: false,
-    });
+    const recapId = (state.share && state.share.id) || generateStoryId();
+    const ownerToken = (state.share && state.share.ownerToken) || generateOwnerToken();
 
-    const headers = { 'Content-Type': 'application/json' };
-    if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`;
+    const snapshot = await buildCloudSnapshot(state, recapId, getBlobFn, onProgress);
 
-    const res = await fetch(config.apiEndpoint, {
+    if (onProgress) onProgress('Saving recap to Supabase…');
+
+    const res = await fetch(`${config.url}/rest/v1/rpc/upsert_recap`, {
       method: 'POST',
-      headers,
-      body: JSON.stringify({ id: storyId, visibility: 'public', snapshot }),
+      headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        p_id: recapId,
+        p_visibility: 'public',
+        p_owner_token: ownerToken,
+        p_title: `${state.ownerName || 'My Story'} — re:2026`,
+        p_data: snapshot,
+      }),
     });
 
     if (!res.ok) {
-      throw new Error(`Could not save your recap to the cloud (HTTP ${res.status}).`);
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody.message || errBody.error || `Supabase save failed (HTTP ${res.status}).`;
+      throw new Error(msg);
     }
 
-    const data = await res.json().catch(() => ({}));
-    const confirmedId = data.id || storyId;
-    const confirmedUrl =
-      data.url && /^https:\/\//i.test(data.url)
-        ? data.url
-        : `${getDeployedBaseUrl()}?view=${encodeURIComponent(confirmedId)}`;
-
-    return {
-      id: confirmedId,
-      url: confirmedUrl,
-    };
+    const url = `${getDeployedBaseUrl()}?view=${encodeURIComponent(recapId)}`;
+    return { id: recapId, ownerToken, url };
   }
 
   /**
-   * Loads a shared recap from the configured HTTPS cloud backend when ?view=<id> is present.
+   * Updates Public <-> Private visibility on an already-published Supabase recap.
    */
-  async function loadSharedFromUrl() {
+  async function updateVisibility(recapId, visibility, ownerToken) {
+    if (!isBackendConfigured() || !recapId || !ownerToken) return false;
+    const res = await fetch(`${config.url}/rest/v1/rpc/set_recap_visibility`, {
+      method: 'POST',
+      headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        p_id: recapId,
+        p_visibility: visibility,
+        p_owner_token: ownerToken,
+      }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || `Could not update visibility (HTTP ${res.status}).`);
+    }
+    return true;
+  }
+
+  /**
+   * Deletes a published recap from Supabase (requires matching owner token).
+   */
+  async function deleteRecap(recapId, ownerToken) {
+    if (!isBackendConfigured() || !recapId || !ownerToken) return false;
+    const res = await fetch(`${config.url}/rest/v1/rpc/delete_recap`, {
+      method: 'POST',
+      headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ p_id: recapId, p_owner_token: ownerToken }),
+    });
+    return res.ok;
+  }
+
+  /**
+   * Loads a shared recap by `?view=<id>` from Supabase.
+   * Respects RLS: private recaps are NOT returned publicly unless caller owns the matching token.
+   */
+  async function loadSharedFromUrl(localOwnerToken, localShareId) {
     const params = new URLSearchParams(window.location.search);
     const viewId = params.get('view');
     if (!viewId) return null;
@@ -233,35 +464,49 @@
     if (!isBackendConfigured()) {
       return {
         snapshot: null,
-        error: 'This shared recap link requires a configured cloud backend to load.',
+        error: 'Supabase is not configured yet. Please add your Project URL and Publishable key in assets/supabase-config.js.',
         id: viewId,
       };
     }
 
     try {
-      const headers = {};
-      if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`;
+      // 1. Standard public read (enforced by RLS: visibility = 'public')
       const res = await fetch(
-        `${config.apiEndpoint.replace(/\/$/, '')}/${encodeURIComponent(viewId)}`,
-        { headers }
+        `${config.url}/rest/v1/recaps?id=eq.${encodeURIComponent(viewId)}&select=id,visibility,title,data,updated_at`,
+        { headers: supabaseHeaders() }
       );
-      if (!res.ok) {
-        return {
-          snapshot: null,
-          error: `Could not load this recap (HTTP ${res.status}). It may be private or removed.`,
-          id: viewId,
-        };
+
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+          return { snapshot: rows[0].data, id: rows[0].id, visibility: rows[0].visibility };
+        }
       }
-      const data = await res.json();
-      const snapshot = data.snapshot || data;
-      if (!snapshot || !Array.isArray(snapshot.months)) {
-        return { snapshot: null, error: 'Shared recap data appears incomplete.', id: viewId };
+
+      // 2. If not publicly readable and THIS browser holds the creator's owner token for this ID
+      if (localOwnerToken && localShareId === viewId) {
+        const pRes = await fetch(`${config.url}/rest/v1/rpc/get_private_recap`, {
+          method: 'POST',
+          headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ p_id: viewId, p_owner_token: localOwnerToken }),
+        });
+        if (pRes.ok) {
+          const privRow = await pRes.json();
+          if (privRow && privRow.data) {
+            return { snapshot: privRow.data, id: privRow.id, visibility: 'private' };
+          }
+        }
       }
-      return { snapshot, id: viewId };
-    } catch (err) {
+
       return {
         snapshot: null,
-        error: 'Network error while loading the shared recap.',
+        error: 'This recap is private or no longer available.',
+        id: viewId,
+      };
+    } catch (_) {
+      return {
+        snapshot: null,
+        error: 'Network error while loading the shared recap from Supabase.',
         id: viewId,
       };
     }
@@ -312,9 +557,6 @@
     return true;
   }
 
-  /**
-   * Instagram: uses the native share sheet where supported, otherwise copies the real link.
-   */
   async function shareInstagram(url, title) {
     if (!isRealHttpsUrl(url)) return { ok: false, method: 'none' };
     if (navigator.share) {
@@ -356,6 +598,8 @@
     isRealHttpsUrl,
     buildPublicSnapshot,
     createShareLink,
+    updateVisibility,
+    deleteRecap,
     loadSharedFromUrl,
     copyText,
     openWhatsApp,

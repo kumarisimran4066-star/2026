@@ -154,8 +154,10 @@
       },
       share: {
         id: '',
+        ownerToken: '',
         visibility: 'public',
         url: '',
+        publishedAt: '',
       },
       tracks: [{
         id: 'ambient-1',
@@ -290,7 +292,7 @@
       raw.finale.backgroundImage = await resolveUrl(raw.finale.backgroundMediaId, raw.finale.backgroundImage);
     }
     raw.tracks = await Promise.all((raw.tracks || []).map(async (t) => t.mediaId ? { ...t, src: await resolveUrl(t.mediaId, t.src) } : t));
-    if (!raw.share) raw.share = { id: '', visibility: 'public', url: '' };
+    if (!raw.share) raw.share = { id: '', ownerToken: '', visibility: 'public', url: '', publishedAt: '' };
     return raw;
   }
 
@@ -2121,10 +2123,11 @@
               `}
 
               <div class="share-link-box">
-                <input type="text" class="share-link-input" id="share-url-input" readonly value="${hasRealShareUrl ? esc(state.share.url) : ''}" placeholder="${shareStatus.canShareLink ? 'Click Generate Link to publish your recap' : 'Publish your website to generate a shareable link.'}" />
-                <button type="button" class="btn btn-sm btn-primary" data-gen-link ${!shareStatus.canShareLink || state.share.visibility === 'private' ? 'disabled' : ''}>Generate Link</button>
+                <input type="text" class="share-link-input" id="share-url-input" readonly value="${hasRealShareUrl ? esc(state.share.url) : ''}" placeholder="${shareStatus.canShareLink ? 'Click Generate Link to publish to Supabase' : esc(shareStatus.message)}" />
+                <button type="button" class="btn btn-sm btn-primary" data-gen-link ${!shareStatus.canShareLink || state.share.visibility === 'private' ? 'disabled' : ''}>${hasRealShareUrl ? 'Update Link' : 'Generate Link'}</button>
                 <button type="button" class="btn btn-sm btn-secondary" data-copy-link ${!hasRealShareUrl ? 'disabled' : ''}>Copy Link</button>
               </div>
+              <p id="share-progress-msg" style="margin:6px 4px 0;font-size:12px;color:var(--terracotta);min-height:18px">${state.share.publishedAt && hasRealShareUrl ? `Last published ${esc(new Date(state.share.publishedAt).toLocaleString())}` : ''}</p>
 
               <div class="share-platform-grid">
                 <button type="button" class="share-plat-btn" data-share-wa ${!hasRealShareUrl ? 'disabled' : ''}>WhatsApp</button>
@@ -2511,27 +2514,63 @@
     // Share & Video Export section actions
     app.querySelectorAll('[data-create-video]').forEach((b) => b.addEventListener('click', openVideoExportModal));
 
-    app.querySelectorAll('[data-sv]').forEach((b) => b.addEventListener('click', () => {
-      state.share.visibility = b.dataset.sv;
-      if (b.dataset.sv === 'private') state.share.url = '';
+    app.querySelectorAll('[data-sv]').forEach((b) => b.addEventListener('click', async () => {
+      const nextVis = b.dataset.sv;
+      if (state.share.visibility === nextVis) return;
+
+      const progMsg = document.getElementById('share-progress-msg');
+      if (state.share.id && state.share.ownerToken && Share.isBackendConfigured()) {
+        try {
+          if (progMsg) progMsg.textContent = 'Updating privacy setting in Supabase…';
+          await Share.updateVisibility(state.share.id, nextVis, state.share.ownerToken);
+          toast(nextVis === 'private' ? 'Recap is now Private (hidden from public links).' : 'Recap is now Public again.');
+        } catch (err) {
+          toast(err && err.message ? err.message : 'Could not update visibility in Supabase.');
+          if (progMsg) progMsg.textContent = err && err.message ? err.message : 'Visibility update failed.';
+          return;
+        }
+      }
+
+      state.share.visibility = nextVis;
+      if (nextVis === 'private') state.share.url = '';
+      else if (state.share.id && Share.isBackendConfigured()) {
+        state.share.url = `${window.location.origin + window.location.pathname}?view=${encodeURIComponent(state.share.id)}`;
+      }
       schedulePersist(); renderApp();
     }));
 
     const genBtn = app.querySelector('[data-gen-link]');
     if (genBtn) genBtn.addEventListener('click', async () => {
+      const progMsg = document.getElementById('share-progress-msg');
       genBtn.disabled = true;
       genBtn.textContent = 'Publishing…';
+      if (progMsg) {
+        progMsg.style.color = 'var(--terracotta)';
+        progMsg.textContent = 'Preparing your recap & media for Supabase…';
+      }
       try {
-        const res = await Share.createShareLink(state, state.share.visibility || 'public');
+        const res = await Share.createShareLink(
+          state,
+          state.share.visibility || 'public',
+          getBlob,
+          (stepText) => { if (progMsg) progMsg.textContent = stepText; }
+        );
         state.share.id = res.id;
+        state.share.ownerToken = res.ownerToken;
         state.share.url = res.url;
+        state.share.publishedAt = new Date().toISOString();
         schedulePersist();
         renderApp();
-        toast('Your shareable recap link has been created!');
+        toast('Recap published to Supabase! Share link ready.');
       } catch (err) {
         genBtn.disabled = false;
-        genBtn.textContent = 'Generate Link';
-        toast(err && err.message ? err.message : 'Publish your website to generate a shareable link.');
+        genBtn.textContent = hasRealShareUrl ? 'Update Link' : 'Generate Link';
+        const msg = err && err.message ? err.message : 'Could not publish recap to Supabase.';
+        if (progMsg) {
+          progMsg.style.color = 'var(--danger)';
+          progMsg.textContent = msg;
+        }
+        toast(msg);
       }
     });
 
@@ -2670,7 +2709,11 @@
     renderMusic();
 
     // Check if opened directly via a real shared recap URL (?view=<id>)
-    const shared = await Share.loadSharedFromUrl();
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('view')) {
+      toast('Loading shared 2026 recap…');
+    }
+    const shared = await Share.loadSharedFromUrl(state.share && state.share.ownerToken, state.share && state.share.id);
     if (shared && shared.snapshot) {
       openViewer(shared.snapshot);
     } else if (shared && shared.error) {
