@@ -49,6 +49,10 @@ drop policy if exists "Block direct anon deletes" on public.recaps;
 
 -- ONLY public recaps can be read directly via the publishable/anon key.
 -- Private recaps are NEVER returned by direct SELECT queries.
+-- Column-level GRANT omits owner_token_hash so even hashed tokens are never exposed.
+grant usage on schema public to anon, authenticated;
+grant select (id, visibility, title, data, created_at, updated_at) on public.recaps to anon, authenticated;
+
 create policy "Public recaps are viewable by everyone"
   on public.recaps
   for select

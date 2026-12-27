@@ -15,7 +15,7 @@
   const rawCfg = window.RE2026_SUPABASE || {};
   const config = {
     url: String(rawCfg.url || '').trim().replace(/\/+$/, ''),
-    anonKey: String(rawCfg.anonKey || '').trim(),
+    anonKey: String(rawCfg.anonKey || rawCfg.publishableKey || '').trim(),
     storageBucket: String(rawCfg.storageBucket || 'recap-media').trim(),
     publicBaseUrl: String(rawCfg.publicBaseUrl || '').trim(),
   };
